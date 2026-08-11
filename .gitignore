@@ -2,10 +2,9 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-sample/
-
 build/
 dist/
 *.egg-info/
+*.spec
 
 .pytest_cache/

@@ -350,17 +350,25 @@ class Engine:
 
         while self._running:
 
+            # 1. Read pygame events
             self._process_input()
 
             if not self._running:
                 break
 
+            # 2. Calculate delta time
             dt = self.clock.tick()
 
+            # 3. Let the game read the input
             if self._round_active:
                 self._update(dt)
 
+            # 4. Render
             self._render()
+
+            # 5. Clear one-frame input AFTER the game has read it
+            if self.input is not None:
+                self.input.update()
 
     # ==============================================================
     # Input
@@ -368,17 +376,24 @@ class Engine:
 
     def _process_input(self) -> None:
         """
-        Process input through the injected input subsystem.
-
-        The Engine does not know which input system is being used.
-        Platform-specific implementations handle their own events.
+        Process platform input events.
         """
 
         if self.input is None:
             return
 
-        self.input.process_events()
-        self.input.update()
+        import pygame
+
+        events = pygame.event.get()
+
+        # Handle engine-level events
+        for event in events:
+            if event.type == pygame.QUIT:
+                self.stop()
+                return
+
+        # Give events to the input system.
+        self.input.process_events(events)
 
     # ==============================================================
     # Update
@@ -416,21 +431,14 @@ class Engine:
     # Rendering
     # ==============================================================
 
-    def _render(self) -> None:
+    def _render(self):
         """
         Render the current game state.
         """
-
-        if self.renderer is None:
-            return
-
         self.renderer.begin_frame()
 
-        if self.game is not None:
-
-            self.renderer.draw(
-                self.game.entities
-            )
+        if self.game:
+            self.game.render()
 
         self.renderer.end_frame()
 

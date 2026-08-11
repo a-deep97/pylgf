@@ -16,6 +16,7 @@ class GameInput(Input):
         pygame.K_SPACE: "space",
         pygame.K_RETURN: "enter",
         pygame.K_ESCAPE: "escape",
+        pygame.K_r: "r",
     }
 
     def __init__(self):

@@ -109,3 +109,8 @@ class Game(ABC):
         state such as a Game Over screen.
         """
         raise NotImplementedError
+
+    @abstractmethod
+    def render(self) -> None:
+        """Draw the current game."""
+        pass
