@@ -1,7 +1,8 @@
 """
 Vector mathematics used by the physics system.
 
-This module is completely independent of Pygame.
+Vector2 represents a two-dimensional vector and is intentionally
+independent of Entity, Physics, Pygame, and the rendering system.
 """
 
 from __future__ import annotations
@@ -15,17 +16,26 @@ class Vector2:
     """
     Two-dimensional vector.
 
-    Used for positions, velocity, acceleration, forces, etc.
+    Examples
+    --------
+    >>> v = Vector2(3, 4)
+    >>> v.magnitude()
+    5.0
+
+    >>> Vector2(1, 2) + Vector2(3, 4)
+    Vector2(x=4, y=6)
     """
 
     x: float = 0.0
     y: float = 0.0
 
     # ==============================================================
-    # Basic arithmetic
+    # Arithmetic
     # ==============================================================
 
     def __add__(self, other: Vector2) -> Vector2:
+        """Return the sum of two vectors."""
+
         if not isinstance(other, Vector2):
             return NotImplemented
 
@@ -35,6 +45,8 @@ class Vector2:
         )
 
     def __sub__(self, other: Vector2) -> Vector2:
+        """Return the difference between two vectors."""
+
         if not isinstance(other, Vector2):
             return NotImplemented
 
@@ -44,18 +56,30 @@ class Vector2:
         )
 
     def __mul__(self, scalar: float) -> Vector2:
+        """Multiply the vector by a scalar."""
+
+        if not isinstance(scalar, (int, float)):
+            return NotImplemented
+
         return Vector2(
             self.x * scalar,
             self.y * scalar,
         )
 
     def __rmul__(self, scalar: float) -> Vector2:
+        """Support scalar * vector."""
+
         return self.__mul__(scalar)
 
     def __truediv__(self, scalar: float) -> Vector2:
+        """Divide the vector by a scalar."""
+
+        if not isinstance(scalar, (int, float)):
+            return NotImplemented
+
         if scalar == 0:
             raise ZeroDivisionError(
-                "Cannot divide a vector by zero."
+                "Cannot divide a Vector2 by zero."
             )
 
         return Vector2(
@@ -64,77 +88,156 @@ class Vector2:
         )
 
     def __neg__(self) -> Vector2:
+        """Return the negated vector."""
+
         return Vector2(
             -self.x,
             -self.y,
         )
 
     # ==============================================================
-    # Vector properties
+    # Magnitude
     # ==============================================================
 
-    @property
     def magnitude(self) -> float:
-        """Return the length of the vector."""
+        """
+        Return the length of the vector.
 
-        return math.hypot(self.x, self.y)
+        Uses:
 
-    @property
+            sqrt(x² + y²)
+        """
+
+        return math.sqrt(
+            self.x ** 2 +
+            self.y ** 2
+        )
+
     def magnitude_squared(self) -> float:
-        """Return the squared length of the vector."""
+        """
+        Return the squared length of the vector.
 
-        return self.x * self.x + self.y * self.y
+        This avoids a square-root operation and is useful when
+        only relative lengths need to be compared.
+        """
+
+        return (
+            self.x ** 2 +
+            self.y ** 2
+        )
 
     # ==============================================================
-    # Vector operations
+    # Normalization
     # ==============================================================
 
     def normalized(self) -> Vector2:
         """
-        Return a normalized copy of this vector.
+        Return a normalized copy of the vector.
 
         A zero vector remains a zero vector.
         """
 
-        magnitude = self.magnitude
+        magnitude = self.magnitude()
 
         if magnitude == 0:
-            return Vector2()
+            return Vector2(0.0, 0.0)
 
-        return self / magnitude
+        return Vector2(
+            self.x / magnitude,
+            self.y / magnitude,
+        )
+
+    def normalize(self) -> None:
+        """
+        Normalize this vector in place.
+
+        A zero vector remains unchanged.
+        """
+
+        magnitude = self.magnitude()
+
+        if magnitude == 0:
+            return
+
+        self.x /= magnitude
+        self.y /= magnitude
+
+    # ==============================================================
+    # Products
+    # ==============================================================
 
     def dot(self, other: Vector2) -> float:
         """
-        Return the dot product of two vectors.
+        Return the dot product with another vector.
+
+        Formula:
+
+            x1*x2 + y1*y2
         """
+
+        if not isinstance(other, Vector2):
+            raise TypeError(
+                "dot() requires another Vector2."
+            )
 
         return (
-            self.x * other.x
-            + self.y * other.y
+            self.x * other.x +
+            self.y * other.y
         )
 
-    def distance_to(self, other: Vector2) -> float:
+    # ==============================================================
+    # Distance
+    # ==============================================================
+
+    def distance(self, other: Vector2) -> float:
         """
-        Return the distance between two vectors.
+        Return the distance between this vector and another vector.
         """
 
-        return (other - self).magnitude
+        if not isinstance(other, Vector2):
+            raise TypeError(
+                "distance() requires another Vector2."
+            )
+
+        return math.sqrt(
+            (self.x - other.x) ** 2 +
+            (self.y - other.y) ** 2
+        )
+
+    def distance_squared(self, other: Vector2) -> float:
+        """
+        Return the squared distance between two vectors.
+        """
+
+        if not isinstance(other, Vector2):
+            raise TypeError(
+                "distance_squared() requires another Vector2."
+            )
+
+        return (
+            (self.x - other.x) ** 2 +
+            (self.y - other.y) ** 2
+        )
+
+    # ==============================================================
+    # Utility
+    # ==============================================================
 
     def copy(self) -> Vector2:
-        """Return an independent copy."""
+        """Return an independent copy of this vector."""
 
         return Vector2(
             self.x,
             self.y,
         )
 
-    def zero(self) -> None:
-        """Set both components to zero."""
+    def is_zero(self) -> bool:
+        """Return True if both components are zero."""
 
-        self.x = 0.0
-        self.y = 0.0
+        return self.x == 0 and self.y == 0
 
-    def __repr__(self) -> str:
-        return (
-            f"Vector2(x={self.x}, y={self.y})"
-        )
+    def __iter__(self):
+        """Allow unpacking: x, y = vector."""
+
+        yield self.x
+        yield self.y

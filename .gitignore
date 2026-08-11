@@ -8,5 +8,4 @@ build/
 dist/
 *.egg-info/
 
-test/
 .pytest_cache/

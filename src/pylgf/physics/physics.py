@@ -17,58 +17,45 @@ from .vector import Vector2
 
 class Physics:
     """
-    Basic 2D physics system.
+    Basic physics simulation.
 
-    Parameters
-    ----------
-    gravity:
-        Global acceleration applied to entities.
-
-    Example
-    -------
-
-        physics = Physics(
-            gravity=Vector2(0, 980)
-        )
+    Provides velocity, acceleration, gravity, and position
+    integration for game entities.
     """
 
     def __init__(
         self,
         gravity: Vector2 | None = None,
-    ):
+    ) -> None:
+
         self.gravity = (
             gravity.copy()
             if gravity is not None
-            else Vector2()
+            else Vector2(0.0, 0.0)
         )
-
-    # ==============================================================
-    # Entity setup
-    # ==============================================================
 
     def initialize_entity(self, entity) -> None:
         """
-        Add physics state to an entity if it does not already
-        have one.
+        Initialize physics state for an entity.
 
-        This allows the framework's basic Entity to remain simple.
+        Physics attributes are added dynamically so that the
+        Entity class itself does not need to depend on Physics.
         """
 
         if not hasattr(entity, "velocity"):
             entity.velocity = Vector2()
 
+        if not isinstance(entity.velocity, Vector2):
+            entity.velocity = Vector2()
+
         if not hasattr(entity, "acceleration"):
             entity.acceleration = Vector2()
 
+        if not isinstance(entity.acceleration, Vector2):
+            entity.acceleration = Vector2()
+
         if not hasattr(entity, "use_gravity"):
-            entity.use_gravity = False
-
-        if not hasattr(entity, "mass"):
-            entity.mass = 1.0
-
-    # ==============================================================
-    # Update
-    # ==============================================================
+            entity.use_gravity = True
 
     def update(
         self,
@@ -86,17 +73,13 @@ class Physics:
 
         for entity in entities:
 
-            if not getattr(
-                entity,
-                "alive",
-                True,
-            ):
+            if not getattr(entity, "alive", True):
                 continue
 
             self.initialize_entity(entity)
 
             # ------------------------------------------------------
-            # Gravity
+            # Acceleration
             # ------------------------------------------------------
 
             acceleration = entity.acceleration.copy()
@@ -108,21 +91,14 @@ class Physics:
             # Velocity
             # ------------------------------------------------------
 
-            entity.velocity += (
-                acceleration * dt
-            )
+            entity.velocity += acceleration * dt
 
             # ------------------------------------------------------
             # Position
             # ------------------------------------------------------
 
-            entity.pos.x += (
-                entity.velocity.x * dt
-            )
-
-            entity.pos.y += (
-                entity.velocity.y * dt
-            )
+            entity.x += entity.velocity.x * dt
+            entity.y += entity.velocity.y * dt
 
     # ==============================================================
     # Forces

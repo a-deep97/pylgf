@@ -1,83 +1,168 @@
 """
 Collision detection utilities.
 
-The initial implementation uses axis-aligned bounding boxes (AABB).
-
-No Pygame dependency.
+This module contains generic collision primitives and helper functions.
+It has no dependency on Pygame, Renderer, Engine, or Game.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .vector import Vector2
 
-
-@dataclass(frozen=True)
+@dataclass
 class Bounds:
     """
     Axis-aligned rectangular bounds.
+
+    Parameters
+    ----------
+    left:
+        X coordinate of the left edge.
+
+    top:
+        Y coordinate of the top edge.
+
+    right:
+        X coordinate of the right edge.
+
+    bottom:
+        Y coordinate of the bottom edge.
+
+    Example
+    -------
+    bounds = Bounds(
+        left=0,
+        top=0,
+        right=100,
+        bottom=50,
+    )
     """
 
-    x: float
-    y: float
-    width: float
-    height: float
+    left: float = 0.0
+    top: float = 0.0
+    right: float = 0.0
+    bottom: float = 0.0
+
+    # ==============================================================
+    # Dimensions
+    # ==============================================================
 
     @property
-    def left(self) -> float:
-        return self.x
+    def width(self) -> float:
+        """Return the width of the bounds."""
+
+        return self.right - self.left
 
     @property
-    def right(self) -> float:
-        return self.x + self.width
+    def height(self) -> float:
+        """Return the height of the bounds."""
+
+        return self.bottom - self.top
+
+    # ==============================================================
+    # Center
+    # ==============================================================
 
     @property
-    def top(self) -> float:
-        return self.y
+    def center_x(self) -> float:
+        """Return the horizontal center of the bounds."""
+
+        return (self.left + self.right) / 2
 
     @property
-    def bottom(self) -> float:
-        return self.y + self.height
+    def center_y(self) -> float:
+        """Return the vertical center of the bounds."""
+
+        return (self.top + self.bottom) / 2
+
+    # ==============================================================
+    # Position
+    # ==============================================================
 
     @property
-    def center(self) -> Vector2:
-        return Vector2(
-            self.x + self.width / 2,
-            self.y + self.height / 2,
+    def position(self) -> tuple[float, float]:
+        """
+        Return the top-left position.
+
+        Returns
+        -------
+        tuple[float, float]
+            ``(left, top)``
+        """
+
+        return self.left, self.top
+
+    # ==============================================================
+    # Collision helpers
+    # ==============================================================
+
+    def intersects(self, other: Bounds) -> bool:
+        """
+        Check whether this rectangle intersects another rectangle.
+        """
+
+        return intersects(self, other)
+
+    def contains(self, other: Bounds) -> bool:
+        """
+        Check whether this rectangle completely contains another.
+        """
+
+        return contains(self, other)
+
+    def contains_point(
+        self,
+        x: float,
+        y: float,
+    ) -> bool:
+        """
+        Check whether a point lies inside the bounds.
+        """
+
+        return (
+            self.left <= x <= self.right
+            and self.top <= y <= self.bottom
         )
 
 
-def get_bounds(entity) -> Bounds:
-    """
-    Create collision bounds from an Entity.
-
-    The entity is expected to provide:
-
-        entity.pos.x
-        entity.pos.y
-        entity.w
-        entity.h
-    """
-
-    return Bounds(
-        x=entity.pos.x,
-        y=entity.pos.y,
-        width=entity.w,
-        height=entity.h,
-    )
+# ==================================================================
+# Collision functions
+# ==================================================================
 
 
 def intersects(
-    first,
-    second,
+    a: Bounds,
+    b: Bounds,
 ) -> bool:
     """
-    Return True if two entities overlap.
-    """
+    Determine whether two axis-aligned rectangles intersect.
 
-    a = get_bounds(first)
-    b = get_bounds(second)
+    Parameters
+    ----------
+    a:
+        First rectangle.
+
+    b:
+        Second rectangle.
+
+    Returns
+    -------
+    bool
+        ``True`` when the rectangles overlap.
+
+    Notes
+    -----
+    Two rectangles that only touch at their edges are not considered
+    intersecting.
+
+    Example
+    -------
+    >>> a = Bounds(0, 0, 10, 10)
+    >>> b = Bounds(5, 5, 15, 15)
+    >>> intersects(a, b)
+    True
+    """
 
     return (
         a.left < b.right
@@ -87,69 +172,114 @@ def intersects(
     )
 
 
-def contains_point(
-    entity,
-    point: Vector2,
+def contains(
+    outer: Bounds,
+    inner: Bounds,
 ) -> bool:
     """
-    Return True if an entity contains a point.
-    """
+    Determine whether one rectangle completely contains another.
 
-    bounds = get_bounds(entity)
+    Parameters
+    ----------
+    outer:
+        The potentially containing rectangle.
+
+    inner:
+        The rectangle being tested.
+
+    Returns
+    -------
+    bool
+        ``True`` if ``inner`` is completely inside ``outer``.
+    """
 
     return (
-        bounds.left <= point.x <= bounds.right
-        and bounds.top <= point.y <= bounds.bottom
+        outer.left <= inner.left
+        and outer.right >= inner.right
+        and outer.top <= inner.top
+        and outer.bottom >= inner.bottom
     )
 
 
-def collision_normal(
-    first,
-    second,
-) -> Vector2:
+def point_in_bounds(
+    x: float,
+    y: float,
+    bounds: Bounds,
+) -> bool:
     """
-    Calculate an approximate collision normal.
+    Determine whether a point lies inside a rectangle.
 
-    The normal points from `second` toward `first`.
+    Parameters
+    ----------
+    x:
+        Point X coordinate.
 
-    Returns a zero vector when the objects do not intersect.
+    y:
+        Point Y coordinate.
+
+    bounds:
+        Rectangle to test against.
+
+    Returns
+    -------
+    bool
+        ``True`` when the point is inside the rectangle.
     """
 
-    if not intersects(first, second):
-        return Vector2()
+    return bounds.contains_point(x, y)
 
-    first_bounds = get_bounds(first)
-    second_bounds = get_bounds(second)
 
-    dx = (
-        first_bounds.center.x
-        - second_bounds.center.x
+def collision_between_entities(
+    entity_a,
+    entity_b,
+) -> bool:
+    """
+    Determine whether two entities collide.
+    """
+
+    return intersects(
+        get_bounds(entity_a),
+        get_bounds(entity_b),
     )
 
-    dy = (
-        first_bounds.center.y
-        - second_bounds.center.y
+
+def bounds_from_entity(entity) -> Bounds:
+    """
+    Create Bounds from an entity.
+
+    The entity must provide:
+
+        x
+        y
+        w
+        h
+    """
+
+    return Bounds(
+        left=entity.x,
+        top=entity.y,
+        right=entity.x + entity.w,
+        bottom=entity.y + entity.h,
     )
 
-    overlap_x = (
-        first_bounds.width / 2
-        + second_bounds.width / 2
-        - abs(dx)
-    )
+def get_bounds(entity) -> Bounds:
+    """
+    Return the collision bounds of an entity.
 
-    overlap_y = (
-        first_bounds.height / 2
-        + second_bounds.height / 2
-        - abs(dy)
-    )
+    The entity must expose the following properties:
 
-    if overlap_x < overlap_y:
-        return Vector2(
-            1.0 if dx > 0 else -1.0,
-            0.0,
-        )
+        left
+        right
+        top
+        bottom
 
-    return Vector2(
-        0.0,
-        1.0 if dy > 0 else -1.0,
+    This keeps collision detection independent of the Entity
+    implementation.
+    """
+
+    return Bounds(
+        left=entity.left,
+        top=entity.top,
+        right=entity.right,
+        bottom=entity.bottom,
     )

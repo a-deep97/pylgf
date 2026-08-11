@@ -368,35 +368,16 @@ class Engine:
 
     def _process_input(self) -> None:
         """
-        Process platform input events.
+        Process input through the injected input subsystem.
+
+        The Engine does not know which input system is being used.
+        Platform-specific implementations handle their own events.
         """
 
         if self.input is None:
             return
 
-        # The Pygame implementation exposes the platform event
-        # queue through its process_events() method.
-
-        import pygame
-
-        events = pygame.event.get()
-
-        # ----------------------------------------------------------
-        # Handle engine-level events
-        # ----------------------------------------------------------
-
-        for event in events:
-
-            if event.type == pygame.QUIT:
-                self.stop()
-                return
-
-        # ----------------------------------------------------------
-        # Pass events to the input subsystem
-        # ----------------------------------------------------------
-
-        self.input.process_events(events)
-
+        self.input.process_events()
         self.input.update()
 
     # ==============================================================
