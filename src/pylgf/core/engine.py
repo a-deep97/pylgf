@@ -344,29 +344,22 @@ class Engine:
     # ==============================================================
 
     def _main_loop(self) -> None:
-        """
-        Execute the main game loop.
-        """
 
         while self._running:
 
-            # 1. Read pygame events
             self._process_input()
 
             if not self._running:
                 break
 
-            # 2. Calculate delta time
             dt = self.clock.tick()
 
-            # 3. Let the game read the input
             if self._round_active:
                 self._update(dt)
 
-            # 4. Render
             self._render()
 
-            # 5. Clear one-frame input AFTER the game has read it
+            # Clear one-frame input states
             if self.input is not None:
                 self.input.update()
 
@@ -386,7 +379,7 @@ class Engine:
 
         events = pygame.event.get()
 
-        # Handle engine-level events
+        # Handle engine-level events.
         for event in events:
             if event.type == pygame.QUIT:
                 self.stop()

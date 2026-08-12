@@ -1,40 +1,70 @@
-from pylgf import Entity, Position
+"""Food entity for the Snake game."""
+
+from __future__ import annotations
+
+import random
+
+from pylgf import Entity
 
 
 class Food(Entity):
-    """Food that appears at a position on the game grid."""
+    """Represents food that the snake can collect."""
 
-    def __init__(self, width: int, height: int) -> None:
-        super().__init__()
+    def __init__(
+        self,
+        width: int,
+        height: int,
+        cell_size: int,
+    ) -> None:
 
-        self.width = width
-        self.height = height
+        super().__init__(
+            x=0,
+            y=0,
+            width=cell_size,
+            height=cell_size,
+            use_gravity=False,
+            health=None,
+            tag="food",
+        )
 
-        self.position = Position(0, 0)
+        self.board_width = width
+        self.board_height = height
+        self.cell_size = cell_size
 
     def respawn(
         self,
-        occupied: set[tuple[int, int]],
+        occupied_positions: list[tuple[int, int]] | None = None,
     ) -> None:
-        """Place food at a free grid position."""
+        """
+        Place food at a random unoccupied grid position.
+        """
 
-        import random
+        occupied = set(
+            occupied_positions or []
+        )
 
-        available = [
+        positions = [
             (x, y)
-            for x in range(self.width)
-            for y in range(self.height)
+            for x in range(
+                0,
+                self.board_width,
+                self.cell_size,
+            )
+            for y in range(
+                0,
+                self.board_height,
+                self.cell_size,
+            )
             if (x, y) not in occupied
         ]
 
-        if not available:
-            self.alive = False
+        if not positions:
             return
 
-        x, y = random.choice(available)
+        x, y = random.choice(positions)
 
-        self.position = Position(x, y)
-        self.alive = True
+        self.x = x
+        self.y = y
 
     @property
     def grid_position(self) -> tuple[int, int]:

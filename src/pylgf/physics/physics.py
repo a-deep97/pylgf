@@ -59,46 +59,68 @@ class Physics:
 
     def update(
         self,
-        entities: Iterable,
+        entities,
         dt: float,
     ) -> None:
-        """
-        Update physics for all entities.
-
-        Motion is integrated using:
-
-            velocity += acceleration * dt
-            position += velocity * dt
-        """
+        """Update physics for all physics-enabled entities."""
 
         for entity in entities:
 
-            if not getattr(entity, "alive", True):
+            # ------------------------------------------------------
+            # Skip non-physics entities
+            # ------------------------------------------------------
+
+            if not getattr(
+                entity,
+                "physics_enabled",
+                False,
+            ):
                 continue
 
-            self.initialize_entity(entity)
-
             # ------------------------------------------------------
-            # Acceleration
+            # Gravity
             # ------------------------------------------------------
-
-            acceleration = entity.acceleration.copy()
 
             if entity.use_gravity:
-                acceleration += self.gravity
+
+                entity.acceleration.x += (
+                    self.gravity.x
+                )
+
+                entity.acceleration.y += (
+                    self.gravity.y
+                )
 
             # ------------------------------------------------------
-            # Velocity
+            # Acceleration -> velocity
             # ------------------------------------------------------
 
-            entity.velocity += acceleration * dt
+            entity.velocity.x += (
+                entity.acceleration.x * dt
+            )
+
+            entity.velocity.y += (
+                entity.acceleration.y * dt
+            )
 
             # ------------------------------------------------------
-            # Position
+            # Velocity -> position
             # ------------------------------------------------------
 
-            entity.x += entity.velocity.x * dt
-            entity.y += entity.velocity.y * dt
+            entity.x += (
+                entity.velocity.x * dt
+            )
+
+            entity.y += (
+                entity.velocity.y * dt
+            )
+
+            # ------------------------------------------------------
+            # Reset acceleration
+            # ------------------------------------------------------
+
+            entity.acceleration.x = 0.0
+            entity.acceleration.y = 0.0
 
     # ==============================================================
     # Forces

@@ -31,20 +31,21 @@ class SnakeGame(Game):
         super().__init__()
 
         self.state = self.START
+
         self.snake: Snake | None = None
         self.food: Food | None = None
 
         self.score = 0
-        self.move_timer = 0.0
 
+        self.move_timer = 0.0
         self.move_interval = 0.1
 
         self.font = None
         self.large_font = None
 
-    # ==============================================================
+    # ==========================================================
     # Game lifecycle
-    # ==============================================================
+    # ==========================================================
 
     def initialize(self) -> None:
         """Initialize game resources."""
@@ -55,6 +56,19 @@ class SnakeGame(Game):
     def setup(self) -> None:
         """Start a new Snake round."""
 
+        # ------------------------------------------------------
+        # Reset game state
+        # ------------------------------------------------------
+
+        self.score = 0
+        self.move_timer = 0.0
+
+        self.state = self.START
+
+        # ------------------------------------------------------
+        # Create snake
+        # ------------------------------------------------------
+
         start_x = GRID_WIDTH // 2
         start_y = GRID_HEIGHT // 2
 
@@ -63,28 +77,44 @@ class SnakeGame(Game):
             start_y,
         )
 
+        # ------------------------------------------------------
+        # Create food
+        # ------------------------------------------------------
+
         self.food = Food(
             GRID_WIDTH,
             GRID_HEIGHT,
+            cell_size=CELL_SIZE,
         )
 
-        self.score = 0
-        self.move_timer = 0.0
+        # ------------------------------------------------------
+        # Register entities with the framework
+        # ------------------------------------------------------
+
+        self.entities.clear()
+
+        self.entities.append(self.snake)
+        self.entities.append(self.food)
+
+        # ------------------------------------------------------
+        # Spawn food
+        # ------------------------------------------------------
 
         self.food.respawn(
             set(self.snake.segments)
         )
 
-        self.state = self.START
-
     def teardown(self) -> None:
         """Clean up the current round."""
 
-        pass
+        self.snake = None
+        self.food = None
 
-    # ==============================================================
+        self.entities.clear()
+
+    # ==========================================================
     # Update
-    # ==============================================================
+    # ==========================================================
 
     def update(
         self,
@@ -111,9 +141,9 @@ class SnakeGame(Game):
             self.move_timer = 0.0
             self._move_snake()
 
-    # ==============================================================
+    # ==========================================================
     # Input
-    # ==============================================================
+    # ==========================================================
 
     def _process_input(self) -> None:
         """Process player input."""
@@ -121,11 +151,22 @@ class SnakeGame(Game):
         if self.input is None:
             return
 
+        if self.snake is None:
+            return
+
+        # ------------------------------------------------------
+        # Up
+        # ------------------------------------------------------
+
         if (
             self.input.was_pressed("up")
             or self.input.was_pressed("w")
         ):
             self.snake.set_direction((0, -1))
+
+        # ------------------------------------------------------
+        # Down
+        # ------------------------------------------------------
 
         elif (
             self.input.was_pressed("down")
@@ -133,11 +174,19 @@ class SnakeGame(Game):
         ):
             self.snake.set_direction((0, 1))
 
+        # ------------------------------------------------------
+        # Left
+        # ------------------------------------------------------
+
         elif (
             self.input.was_pressed("left")
             or self.input.was_pressed("a")
         ):
             self.snake.set_direction((-1, 0))
+
+        # ------------------------------------------------------
+        # Right
+        # ------------------------------------------------------
 
         elif (
             self.input.was_pressed("right")
@@ -145,8 +194,12 @@ class SnakeGame(Game):
         ):
             self.snake.set_direction((1, 0))
 
+    # ==========================================================
+    # Start screen
+    # ==========================================================
+
     def _update_start(self) -> None:
-        """Process start screen input."""
+        """Process start-screen input."""
 
         if self.input is None:
             return
@@ -156,6 +209,10 @@ class SnakeGame(Game):
             or self.input.was_pressed("enter")
         ):
             self.state = self.PLAYING
+
+    # ==========================================================
+    # Game-over screen
+    # ==========================================================
 
     def _update_game_over(self) -> None:
         """Process game-over input."""
@@ -170,9 +227,9 @@ class SnakeGame(Game):
         elif self.input.was_pressed("escape"):
             self.engine.stop()
 
-    # ==============================================================
+    # ==========================================================
     # Snake logic
-    # ==============================================================
+    # ==========================================================
 
     def _move_snake(self) -> None:
         """Move the snake and process collisions."""
@@ -183,13 +240,17 @@ class SnakeGame(Game):
         if self.food is None:
             return
 
+        # ------------------------------------------------------
+        # Move snake
+        # ------------------------------------------------------
+
         new_head = self.snake.move()
 
         x, y = new_head
 
-        # ----------------------------------------------------------
+        # ------------------------------------------------------
         # Wall collision
-        # ----------------------------------------------------------
+        # ------------------------------------------------------
 
         if (
             x < 0
@@ -200,17 +261,17 @@ class SnakeGame(Game):
             self._game_over()
             return
 
-        # ----------------------------------------------------------
+        # ------------------------------------------------------
         # Self collision
-        # ----------------------------------------------------------
+        # ------------------------------------------------------
 
         if self.snake.collides_with_self():
             self._game_over()
             return
 
-        # ----------------------------------------------------------
-        # Food
-        # ----------------------------------------------------------
+        # ------------------------------------------------------
+        # Food collision
+        # ------------------------------------------------------
 
         if new_head == self.food.grid_position:
 
@@ -224,14 +285,18 @@ class SnakeGame(Game):
 
             self.snake.remove_tail()
 
+    # ==========================================================
+    # Game over
+    # ==========================================================
+
     def _game_over(self) -> None:
         """Transition to the game-over state."""
 
         self.state = self.GAME_OVER
 
-    # ==============================================================
+    # ==========================================================
     # Rendering
-    # ==============================================================
+    # ==========================================================
 
     def render(self) -> None:
         """Render the current game state."""
@@ -243,20 +308,42 @@ class SnakeGame(Game):
 
         surface.fill(BACKGROUND_COLOR)
 
+        # ------------------------------------------------------
+        # Start screen
+        # ------------------------------------------------------
+
         if self.state == self.START:
             self._render_start(surface)
             return
 
+        # ------------------------------------------------------
+        # Game
+        # ------------------------------------------------------
+
         self._render_game(surface)
+
+        # ------------------------------------------------------
+        # Game over
+        # ------------------------------------------------------
 
         if self.state == self.GAME_OVER:
             self._render_game_over(surface)
+
+    # ==========================================================
+    # Start screen rendering
+    # ==========================================================
 
     def _render_start(
         self,
         surface,
     ) -> None:
         """Render the start screen."""
+
+        if self.large_font is None:
+            return
+
+        if self.font is None:
+            return
 
         self._draw_centered_text(
             surface,
@@ -272,6 +359,17 @@ class SnakeGame(Game):
             320,
         )
 
+        self._draw_centered_text(
+            surface,
+            "Arrow Keys / WASD to Move",
+            self.font,
+            370,
+        )
+
+    # ==========================================================
+    # Game rendering
+    # ==========================================================
+
     def _render_game(
         self,
         surface,
@@ -284,18 +382,18 @@ class SnakeGame(Game):
         if self.food is None:
             return
 
-        # ----------------------------------------------------------
+        # ------------------------------------------------------
         # Snake
-        # ----------------------------------------------------------
+        # ------------------------------------------------------
 
         for index, (x, y) in enumerate(
             self.snake.segments
         ):
-            color = (
-                SNAKE_HEAD_COLOR
-                if index == 0
-                else SNAKE_COLOR
-            )
+
+            if index == 0:
+                color = SNAKE_HEAD_COLOR
+            else:
+                color = SNAKE_COLOR
 
             pygame.draw.rect(
                 surface,
@@ -308,9 +406,9 @@ class SnakeGame(Game):
                 ),
             )
 
-        # ----------------------------------------------------------
+        # ------------------------------------------------------
         # Food
-        # ----------------------------------------------------------
+        # ------------------------------------------------------
 
         food_x, food_y = self.food.grid_position
 
@@ -325,9 +423,12 @@ class SnakeGame(Game):
             ),
         )
 
-        # ----------------------------------------------------------
+        # ------------------------------------------------------
         # Score
-        # ----------------------------------------------------------
+        # ------------------------------------------------------
+
+        if self.font is None:
+            return
 
         score_surface = self.font.render(
             f"Score: {self.score}",
@@ -340,11 +441,21 @@ class SnakeGame(Game):
             (10, 10),
         )
 
+    # ==========================================================
+    # Game over rendering
+    # ==========================================================
+
     def _render_game_over(
         self,
         surface,
     ) -> None:
         """Render game-over overlay."""
+
+        if self.large_font is None:
+            return
+
+        if self.font is None:
+            return
 
         self._draw_centered_text(
             surface,
@@ -374,6 +485,10 @@ class SnakeGame(Game):
             400,
         )
 
+    # ==========================================================
+    # Text
+    # ==========================================================
+
     def _draw_centered_text(
         self,
         surface,
@@ -393,7 +508,7 @@ class SnakeGame(Game):
             center=(
                 surface.get_width() // 2,
                 y,
-            )
+            ),
         )
 
         surface.blit(
