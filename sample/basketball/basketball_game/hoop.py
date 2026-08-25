@@ -4,7 +4,7 @@ Basketball hoop entity.
 
 from __future__ import annotations
 
-from pylgf import Entity
+from pylgf import Obstacle
 from pylgf.physics.collision import Bounds
 
 from .constants import (
@@ -15,12 +15,12 @@ from .constants import (
 )
 
 
-class Hoop(Entity):
+class Hoop(Obstacle):
     """
     Represents the basketball hoop and backboard.
 
-    The hoop is a static entity. It does not move or
-    participate in dynamic physics.
+    The hoop is a static obstacle. It does not move,
+    fall, or participate in dynamic physics.
     """
 
     def __init__(
@@ -35,8 +35,16 @@ class Hoop(Entity):
             width=HOOP_WIDTH,
             height=HOOP_HEIGHT,
 
-            # Static object.
+            # --------------------------------------------------
+            # Static obstacle
+            # --------------------------------------------------
+
+            physics_enabled=False,
             use_gravity=False,
+
+            # --------------------------------------------------
+            # Identity
+            # --------------------------------------------------
 
             tag="hoop",
         )
@@ -59,18 +67,26 @@ class Hoop(Entity):
 
     @property
     def rim_left(self) -> float:
+        """Left edge of the rim."""
+
         return self.x
 
     @property
     def rim_right(self) -> float:
+        """Right edge of the rim."""
+
         return self.x + self.w
 
     @property
     def rim_top(self) -> float:
+        """Top edge of the rim."""
+
         return self.y
 
     @property
     def rim_bottom(self) -> float:
+        """Bottom edge of the rim."""
+
         return self.y + self.h
 
     @property
@@ -90,25 +106,27 @@ class Hoop(Entity):
 
     @property
     def backboard_left(self) -> float:
+        """Left edge of the backboard."""
+
         return self.backboard_x
 
     @property
     def backboard_right(self) -> float:
-        return (
-            self.backboard_x +
-            BACKBOARD_WIDTH
-        )
+        """Right edge of the backboard."""
+
+        return self.backboard_x + BACKBOARD_WIDTH
 
     @property
     def backboard_top(self) -> float:
+        """Top edge of the backboard."""
+
         return self.backboard_y
 
     @property
     def backboard_bottom(self) -> float:
-        return (
-            self.backboard_y +
-            BACKBOARD_HEIGHT
-        )
+        """Bottom edge of the backboard."""
+
+        return self.backboard_y + BACKBOARD_HEIGHT
 
     @property
     def backboard_bounds(self) -> Bounds:

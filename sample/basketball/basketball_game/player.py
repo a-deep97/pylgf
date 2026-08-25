@@ -1,18 +1,28 @@
 """
-Player entity for the basketball game.
+Basketball player entity.
 """
 
 from __future__ import annotations
 
-from pylgf import Entity
+from pylgf import Player as BasePlayer
 
 
-class Player(Entity):
+class Player(BasePlayer):
     """
-    Represents the player-controlled basketball character.
+    Basketball-specific player.
 
-    Generic movement, physics, jumping, health, and collision
-    functionality are provided by the framework Entity class.
+    Generic player functionality such as:
+        - movement
+        - running
+        - jumping
+        - gravity
+        - health
+        - damage
+        - healing
+        - alive/dead state
+        - physics
+
+    is inherited from pylgf.Player.
     """
 
     def __init__(
@@ -28,42 +38,24 @@ class Player(Entity):
             y=y,
             width=width,
             height=height,
-
-            # --------------------------------------------------
-            # Physics
-            # --------------------------------------------------
-
-            mass=70.0,
-            use_gravity=False,
-
-            # --------------------------------------------------
-            # Movement
-            # --------------------------------------------------
-
-            move_speed=250.0,
-            jump_force=500.0,
-
-            # --------------------------------------------------
-            # Health
-            # --------------------------------------------------
-
-            health=100.0,
-
-            # --------------------------------------------------
-            # Identity
-            # --------------------------------------------------
-
-            tag="player",
         )
 
         # ------------------------------------------------------
-        # Player-specific state
+        # Basketball-specific configuration
         # ------------------------------------------------------
 
-        self.on_ground = False
+        self.move_speed = 250.0
+
+        self.jump_force = 500.0
+
+        # The basketball player is controlled directly by
+        # the game and should remain on the floor.
+        self.use_gravity = False
+
+        self.on_ground = True
 
     # ==========================================================
-    # Ground collision
+    # Ground
     # ==========================================================
 
     def land(
@@ -71,45 +63,16 @@ class Player(Entity):
         ground_y: float,
     ) -> None:
         """
-        Place the player on the ground.
-
-        Parameters
-        ----------
-        ground_y:
-            Y coordinate of the ground surface.
+        Place the player on the basketball court floor.
         """
 
         self.y = ground_y - self.h
 
-        # Stop downward movement.
         self.stop_vertical()
-
-        # Allow jumping again.
-        self.allow_jump()
 
         self.on_ground = True
 
     def leave_ground(self) -> None:
-        """Mark the player as being airborne."""
+        """Mark the player as airborne."""
 
         self.on_ground = False
-
-    # ==========================================================
-    # Jumping
-    # ==========================================================
-
-    def jump(self, gravity) -> None:
-        """
-        Jump using the framework's generic jump system.
-
-        The Entity determines the jump direction from gravity.
-        """
-
-        if not self.on_ground:
-            return
-
-        super().jump(gravity)
-
-        # Only mark airborne if the jump actually happened.
-        if not self.can_jump:
-            self.on_ground = False

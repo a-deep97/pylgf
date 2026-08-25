@@ -7,6 +7,16 @@ from .core import (
 from .entity import (
     Entity,
     Position,
+    Character,
+    Player,
+    Enemy,
+    Projectile,
+    Collectible,
+    Item,
+    Obstacle,
+    Platform,
+    Vehicle,
+    Weapon,
 )
 
 from .physics import (
@@ -40,6 +50,16 @@ __all__ = [
     # Entity
     "Entity",
     "Position",
+    "Character",
+    "Player",
+    "Enemy",
+    "Projectile",
+    "Collectible",
+    "Item",
+    "Obstacle",
+    "Platform",
+    "Vehicle",
+    "Weapon",
 
     # Physics
     "Physics",
