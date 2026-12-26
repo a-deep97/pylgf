@@ -1,0 +1,69 @@
+"""Player entity for the survival game."""
+
+from __future__ import annotations
+
+from pylgf import Player as BasePlayer
+
+from .constants import (
+    PLAYER_HEIGHT,
+    PLAYER_HEALTH,
+    PLAYER_SPEED,
+    PLAYER_WIDTH,
+    PLAYER_JUMP_FORCE,
+)
+
+
+class Player(BasePlayer):
+    """Player-controlled character."""
+
+    def __init__(
+        self,
+        x: float,
+        y: float,
+    ) -> None:
+
+        super().__init__(
+            x=x,
+            y=y,
+            width=PLAYER_WIDTH,
+            height=PLAYER_HEIGHT,
+        )
+
+        # --------------------------------------------------
+        # Game configuration
+        # --------------------------------------------------
+
+        self.move_speed = PLAYER_SPEED
+        self.jump_force = PLAYER_JUMP_FORCE
+
+        self.max_health = PLAYER_HEALTH
+        self.health = PLAYER_HEALTH
+
+        self.tag = "player"
+
+        # Player is affected by gravity.
+        self.use_gravity = True
+        self.physics_enabled = True
+
+        self.on_ground = True
+
+    # ======================================================
+    # Ground
+    # ======================================================
+
+    def land(
+        self,
+        ground_y: float,
+    ) -> None:
+        """Place the player on the ground."""
+
+        self.y = ground_y - self.h
+
+        self.stop_vertical()
+
+        self.on_ground = True
+
+    def leave_ground(self) -> None:
+        """Mark the player as airborne."""
+
+        self.on_ground = False
