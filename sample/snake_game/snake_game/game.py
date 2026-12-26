@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pygame
+
+from pylgf import Entity, Sprite
 
 from pylgf.core import Game
 
@@ -18,6 +22,9 @@ from .constants import (
 )
 from .food import Food
 from .snake import Snake
+
+
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
 
 class SnakeGame(Game):
@@ -382,46 +389,12 @@ class SnakeGame(Game):
         if self.food is None:
             return
 
-        # ------------------------------------------------------
         # Snake
-        # ------------------------------------------------------
+        for index, (x, y) in enumerate(self.snake.segments):
+            self._draw_tile("head" if index == 0 else "body", x, y)
 
-        for index, (x, y) in enumerate(
-            self.snake.segments
-        ):
-
-            if index == 0:
-                color = SNAKE_HEAD_COLOR
-            else:
-                color = SNAKE_COLOR
-
-            pygame.draw.rect(
-                surface,
-                color,
-                (
-                    x * CELL_SIZE,
-                    y * CELL_SIZE,
-                    CELL_SIZE - 1,
-                    CELL_SIZE - 1,
-                ),
-            )
-
-        # ------------------------------------------------------
         # Food
-        # ------------------------------------------------------
-
-        food_x, food_y = self.food.grid_position
-
-        pygame.draw.rect(
-            surface,
-            FOOD_COLOR,
-            (
-                food_x * CELL_SIZE,
-                food_y * CELL_SIZE,
-                CELL_SIZE - 1,
-                CELL_SIZE - 1,
-            ),
-        )
+        self._draw_tile("food", *self.food.grid_position)
 
         # ------------------------------------------------------
         # Score
@@ -440,6 +413,18 @@ class SnakeGame(Game):
             score_surface,
             (10, 10),
         )
+
+    def _draw_tile(self, name, grid_x, grid_y) -> None:
+        """Draw an asset in one grid cell."""
+
+        tile = Entity(
+            x=grid_x * CELL_SIZE,
+            y=grid_y * CELL_SIZE,
+            width=CELL_SIZE,
+            height=CELL_SIZE,
+        )
+        tile.visual = Sprite(ASSETS / f"{name}.png")
+        self.renderer.draw([tile])
 
     # ==========================================================
     # Game over rendering

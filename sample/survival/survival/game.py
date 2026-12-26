@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from pylgf import Game
+from pathlib import Path
+
+from pylgf import Game, Sprite
 
 from .constants import (
-    ENEMY_COLOR, ENEMY_HEIGHT, ENEMY_SPEED, ENEMY_WIDTH, GROUND_COLOR,
-    GROUND_Y, PICKUP_COLOR, PICKUP_SIZE, PLAYER_COLOR, PLAYER_HEIGHT,
-    PLAYER_X, PROJECTILE_COLOR, SHOT_COOLDOWN, SPAWN_INTERVAL, TEXT_COLOR,
+    ENEMY_HEIGHT, ENEMY_SPEED, ENEMY_WIDTH, GROUND_COLOR,
+    GROUND_Y, PICKUP_SIZE, PLAYER_HEIGHT,
+    PLAYER_X, SHOT_COOLDOWN, SPAWN_INTERVAL, TEXT_COLOR,
     TOTAL_WAVES, WINDOW_HEIGHT, WINDOW_WIDTH,
 )
 from .enemy import Enemy
@@ -15,6 +17,8 @@ from .ground import Ground
 from .health_pickup import HealthPickup
 from .player import Player
 from .projectile import Projectile
+
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
 
 class SurvivalGame(Game):
@@ -31,6 +35,7 @@ class SurvivalGame(Game):
     def setup(self) -> None:
         self.state = self.START
         self.player = Player(x=PLAYER_X, y=GROUND_Y - PLAYER_HEIGHT)
+        self.player.visual = Sprite(ASSETS / "player.png")
         self.entities.clear()
         self.entities.extend([Ground(), self.player])
         self.shot_timer = 0.0
@@ -87,8 +92,10 @@ class SurvivalGame(Game):
             if self.wave == TOTAL_WAVES:
                 self.state = self.WIN
             else:
-                self.entities.append(HealthPickup(
-                    (WINDOW_WIDTH - PICKUP_SIZE) / 2, GROUND_Y - PICKUP_SIZE))
+                pickup = HealthPickup(
+                    (WINDOW_WIDTH - PICKUP_SIZE) / 2, GROUND_Y - PICKUP_SIZE)
+                pickup.visual = Sprite(ASSETS / "pickup.png")
+                self.entities.append(pickup)
                 self._next_wave()
 
     def _control_player(self) -> None:
@@ -112,11 +119,13 @@ class SurvivalGame(Game):
 
         if keys.was_pressed("f") and self.shot_timer <= 0:
             self.shot_timer = SHOT_COOLDOWN
-            self.entities.append(Projectile(
+            shot = Projectile(
                 x=self.player.center[0],
                 y=self.player.center[1],
                 direction=self.player.facing,
-            ))
+            )
+            shot.visual = Sprite(ASSETS / "bullet.png")
+            self.entities.append(shot)
 
     # ----------------------------------------------------------
     # Waves
@@ -133,6 +142,7 @@ class SurvivalGame(Game):
         enemy = Enemy(0 if on_left else WINDOW_WIDTH - ENEMY_WIDTH,
                       GROUND_Y - ENEMY_HEIGHT)
         enemy.move_speed = ENEMY_SPEED + 10 * (self.wave - 1)
+        enemy.visual = Sprite(ASSETS / "enemy.png")
         self.entities.append(enemy)
         self.to_spawn -= 1
         self.spawn_timer = SPAWN_INTERVAL
@@ -157,14 +167,11 @@ class SurvivalGame(Game):
                              middle, 370, TEXT_COLOR, center=True)
             return
 
-        colors = {"player": PLAYER_COLOR, "enemy": ENEMY_COLOR, "pickup": PICKUP_COLOR}
+        # Character art faces right; flip it when facing left.
         for e in self.entities:
-            if not e.alive:
-                continue
-            if e.tag == "projectile":
-                screen.draw_circle(*e.center, e.w / 2, PROJECTILE_COLOR)
-            elif e.tag in colors:
-                screen.draw_rect(e.x, e.y, e.w, e.h, colors[e.tag])
+            if e.tag in ("player", "enemy"):
+                e.visual.flip_x = e.facing < 0
+        screen.draw([e for e in self.entities if e.visual])
 
         screen.draw_text(f"Health: {int(self.player.health)}", 20, 20, TEXT_COLOR)
         screen.draw_text(f"Wave: {self.wave}/{TOTAL_WAVES}", 20, 55, TEXT_COLOR)

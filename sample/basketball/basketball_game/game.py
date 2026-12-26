@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import math
 
 import pygame
 
-from pylgf import Game
+from pylgf import Entity, Sprite, Game
 
 from .ball import Ball
 from .constants import (
@@ -35,6 +37,9 @@ from .constants import (
 )
 from .hoop import Hoop
 from .player import Player
+
+
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
 
 class BasketballGame(Game):
@@ -637,82 +642,37 @@ class BasketballGame(Game):
     # Player rendering
     # ==========================================================
 
+    def _draw_image(self, name, x, y, width, height) -> None:
+        """Draw an asset through the framework renderer."""
+
+        image = Entity(x=x, y=y, width=width, height=height)
+        image.visual = Sprite(ASSETS / f"{name}.png")
+        self.renderer.draw([image])
+
     def _draw_player(self, surface) -> None:
         """Draw the player."""
 
-        if self.player is None:
-            return
-
-        pygame.draw.rect(
-            surface,
-            PLAYER_COLOR,
-            (
-                int(self.player.x),
-                int(self.player.y),
-                int(self.player.w),
-                int(self.player.h),
-            ),
-        )
-
-    # ==========================================================
-    # Ball rendering
-    # ==========================================================
+        p = self.player
+        if p is not None:
+            self._draw_image("player", p.x, p.y, p.w, p.h)
 
     def _draw_ball(self, surface) -> None:
         """Draw the basketball."""
 
-        if self.ball is None:
-            return
-
-        pygame.draw.circle(
-            surface,
-            BALL_COLOR,
-            (
-                int(self.ball.center[0]),
-                int(self.ball.center[1]),
-            ),
-            BALL_RADIUS,
-        )
-
-    # ==========================================================
-    # Hoop rendering
-    # ==========================================================
+        b = self.ball
+        if b is not None:
+            self._draw_image("ball", b.x, b.y, b.w, b.h)
 
     def _draw_hoop(self, surface) -> None:
         """Draw the hoop and backboard."""
 
-        if self.hoop is None:
+        h = self.hoop
+        if h is None:
             return
 
-        # ------------------------------------------------------
-        # Backboard
-        # ------------------------------------------------------
-
-        pygame.draw.rect(
-            surface,
-            BACKBOARD_COLOR,
-            (
-                int(self.hoop.backboard_x),
-                int(self.hoop.backboard_y),
-                15,
-                BACKBOARD_HEIGHT,
-            ),
-        )
-
-        # ------------------------------------------------------
-        # Rim
-        # ------------------------------------------------------
-
-        pygame.draw.rect(
-            surface,
-            HOOP_COLOR,
-            (
-                int(self.hoop.x),
-                int(self.hoop.y),
-                HOOP_WIDTH,
-                HOOP_HEIGHT,
-            ),
-        )
+        self._draw_image("backboard", h.backboard_x, h.backboard_y,
+                         h.backboard_right - h.backboard_left, BACKBOARD_HEIGHT)
+        self._draw_image("rim", h.x, h.y, h.w, h.h)
 
     # ==========================================================
     # HUD
