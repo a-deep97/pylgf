@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..physics.vector import Vector2
+from ..render.visuals import Visual
 
 
 @dataclass
@@ -136,6 +137,9 @@ class Entity:
         # ======================================================
 
         self.tag = tag
+
+        # How the entity looks. None draws a plain rectangle.
+        self.visual: Visual | None = None
 
         # ======================================================
         # Compatibility

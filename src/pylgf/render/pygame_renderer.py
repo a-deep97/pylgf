@@ -14,6 +14,7 @@ from typing import Any
 import pygame
 
 from .renderer import Renderer
+from .visuals import Sprite
 
 
 class PygameRenderer(Renderer):
@@ -37,6 +38,7 @@ class PygameRenderer(Renderer):
         self.surface = surface
         self.background = background
         self._fonts = {}
+        self._images = {}
 
     # ==============================================================
     # Frame lifecycle
@@ -79,18 +81,10 @@ class PygameRenderer(Renderer):
         entities: list[Any],
     ) -> None:
         """
-        Render all visible entities.
+        Draw all living entities.
 
-        Currently entities are rendered as simple rectangles.
-
-        Entities are expected to provide:
-
-            entity.pos.x
-            entity.pos.y
-            entity.w
-            entity.h
-            entity.color
-            entity.alive
+        An entity with a Sprite visual is drawn as that image. Any other
+        entity is drawn as a rectangle in its ``color`` (white by default).
         """
 
         for entity in entities:
@@ -98,28 +92,40 @@ class PygameRenderer(Renderer):
             if not getattr(entity, "alive", True):
                 continue
 
-            x = entity.pos.x
-            y = entity.pos.y
+            visual = getattr(entity, "visual", None)
 
-            width = entity.w
-            height = entity.h
+            if isinstance(visual, Sprite):
+                self._draw_sprite(entity, visual)
+            else:
+                self.draw_rect(
+                    entity.x,
+                    entity.y,
+                    entity.w,
+                    entity.h,
+                    getattr(entity, "color", (255, 255, 255)),
+                )
 
-            color = getattr(
-                entity,
-                "color",
-                (255, 255, 255),
-            )
+    def _draw_sprite(self, entity: Any, sprite: Sprite) -> None:
+        image = self._load_image(sprite.path, (int(entity.w), int(entity.h)))
 
-            pygame.draw.rect(
-                self.surface,
-                color,
-                pygame.Rect(
-                    int(x),
-                    int(y),
-                    int(width),
-                    int(height),
-                ),
-            )
+        if sprite.flip_x:
+            image = pygame.transform.flip(image, True, False)
+
+        self.surface.blit(
+            image,
+            (int(entity.x + sprite.offset_x), int(entity.y + sprite.offset_y)),
+        )
+
+    def _load_image(self, path, size: tuple[int, int]) -> pygame.Surface:
+        """Load and scale an image once. A missing file raises an error."""
+
+        key = (str(path), size)
+
+        if key not in self._images:
+            image = pygame.image.load(path).convert_alpha()
+            self._images[key] = pygame.transform.scale(image, size)
+
+        return self._images[key]
 
     # ==============================================================
     # Primitives

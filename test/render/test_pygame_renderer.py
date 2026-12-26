@@ -32,8 +32,8 @@ def test_draw_entity(mock_draw_rect):
     entity = Mock()
 
     entity.alive = True
-    entity.pos.x = 10
-    entity.pos.y = 20
+    entity.x = 10
+    entity.y = 20
     entity.w = 50
     entity.h = 40
     entity.color = "white"

@@ -33,6 +33,8 @@ from .input import (
 from .render import (
     Renderer,
     PygameRenderer,
+    Sprite,
+    Visual,
 )
 
 from .platform.pygame import (
@@ -75,6 +77,8 @@ __all__ = [
     # Rendering
     "Renderer",
     "PygameRenderer",
+    "Sprite",
+    "Visual",
 
     # Platform
     "PygameApplication",
