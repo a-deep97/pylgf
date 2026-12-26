@@ -1,6 +1,7 @@
 """Entry point for the Snake game."""
 
 from pylgf import (
+    PygameAudio,
     Engine,
     GameInput,
     Physics,
@@ -48,6 +49,7 @@ def main() -> None:
         input_handler=input_handler,
         physics=physics,
         renderer=renderer,
+        audio=PygameAudio(),
     )
 
     game = SnakeGame()

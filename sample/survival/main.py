@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pylgf import (
+    PygameAudio,
     Engine,
     Physics,
     PygameApplication,
@@ -77,6 +78,7 @@ def main() -> None:
         input_handler=input_handler,
         physics=physics,
         renderer=renderer,
+        audio=PygameAudio(),
     )
 
     # ----------------------------------------------------------

@@ -88,3 +88,8 @@ class Enemy(BaseEnemy):
         target.take_damage(
             self.damage,
         )
+
+    def kill(self) -> None:
+        if self.alive:
+            self.play_sound("die")
+        super().kill()

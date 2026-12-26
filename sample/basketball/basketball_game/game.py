@@ -8,7 +8,7 @@ import math
 
 import pygame
 
-from pylgf import Entity, Sprite, Game
+from pylgf import Entity, Game, Sound, Sprite
 
 from .ball import Ball
 from .constants import (
@@ -153,6 +153,11 @@ class BasketballGame(Game):
             x=HOOP_X,
             y=HOOP_Y,
         )
+
+        self.ball.sounds["shoot"] = Sound(ASSETS / "shoot.wav")
+        self.ball.sounds["bounce"] = Sound(ASSETS / "bounce.wav")
+        self.ball.sounds["board"] = Sound(ASSETS / "board.wav")
+        self.ball.sounds["score"] = Sound(ASSETS / "score.wav")
 
         # ------------------------------------------------------
         # Register entities with the framework.
@@ -347,6 +352,7 @@ class BasketballGame(Game):
             * self.power
         )
 
+        self.ball.play_sound("shoot")
         self.ball.launch(
             velocity_x,
             velocity_y,
@@ -416,6 +422,7 @@ class BasketballGame(Game):
                 <= self.hoop.rim_right
             ):
                 self.score += 1
+                self.ball.play_sound("score")
 
                 self._reset_ball()
 
@@ -483,6 +490,7 @@ class BasketballGame(Game):
 
         # Bounce off the backboard.
         self.ball.velocity.x *= -0.8
+        self.ball.play_sound("board")
 
         # Move the ball slightly away from the board.
         self.ball.x = (
@@ -511,6 +519,7 @@ class BasketballGame(Game):
 
         # Bounce vertically.
         self.ball.velocity.y *= -0.65
+        self.ball.play_sound("bounce")
 
         # Apply horizontal friction.
         self.ball.velocity.x *= 0.85

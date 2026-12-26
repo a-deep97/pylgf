@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pygame
 
-from pylgf import Entity, Sprite
+from pylgf import Entity, Sound, Sprite
 
 from pylgf.core import Game
 
@@ -97,6 +97,9 @@ class SnakeGame(Game):
         # ------------------------------------------------------
         # Register entities with the framework
         # ------------------------------------------------------
+
+        self.food.sounds["eat"] = Sound(ASSETS / "eat.wav")
+        self.food.sounds["die"] = Sound(ASSETS / "die.wav")
 
         self.entities.clear()
 
@@ -283,6 +286,7 @@ class SnakeGame(Game):
         if new_head == self.food.grid_position:
 
             self.score += 1
+            self.food.play_sound("eat")
 
             self.food.respawn(
                 set(self.snake.segments)
@@ -298,6 +302,8 @@ class SnakeGame(Game):
 
     def _game_over(self) -> None:
         """Transition to the game-over state."""
+
+        self.food.play_sound("die")
 
         self.state = self.GAME_OVER
 

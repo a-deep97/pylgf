@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pylgf import Game, Sprite
+from pylgf import Game, Sound, Sprite
 
 from .constants import (
     ENEMY_HEIGHT, ENEMY_SPEED, ENEMY_WIDTH, GROUND_COLOR,
@@ -36,6 +36,12 @@ class SurvivalGame(Game):
         self.state = self.START
         self.player = Player(x=PLAYER_X, y=GROUND_Y - PLAYER_HEIGHT)
         self.player.visual = Sprite(ASSETS / "player.png")
+        self.player.sounds["shoot"] = Sound(ASSETS / "shoot.wav")
+        self.player.sounds["jump"] = Sound(ASSETS / "jump.wav")
+        self.player.sounds["hurt"] = Sound(ASSETS / "hurt.wav")
+        self.player.sounds["pickup"] = Sound(ASSETS / "pickup.wav")
+        self.player.sounds["win"] = Sound(ASSETS / "win.wav")
+        self.player.sounds["lose"] = Sound(ASSETS / "lose.wav")
         self.entities.clear()
         self.entities.extend([Ground(), self.player])
         self.shot_timer = 0.0
@@ -91,6 +97,7 @@ class SurvivalGame(Game):
         if not enemies and not self.to_spawn:
             if self.wave == TOTAL_WAVES:
                 self.state = self.WIN
+                self.player.play_sound("win")
             else:
                 pickup = HealthPickup(
                     (WINDOW_WIDTH - PICKUP_SIZE) / 2, GROUND_Y - PICKUP_SIZE)
@@ -119,6 +126,7 @@ class SurvivalGame(Game):
 
         if keys.was_pressed("f") and self.shot_timer <= 0:
             self.shot_timer = SHOT_COOLDOWN
+            self.player.play_sound("shoot")
             shot = Projectile(
                 x=self.player.center[0],
                 y=self.player.center[1],
@@ -143,6 +151,7 @@ class SurvivalGame(Game):
                       GROUND_Y - ENEMY_HEIGHT)
         enemy.move_speed = ENEMY_SPEED + 10 * (self.wave - 1)
         enemy.visual = Sprite(ASSETS / "enemy.png")
+        enemy.sounds["die"] = Sound(ASSETS / "die.wav")
         self.entities.append(enemy)
         self.to_spawn -= 1
         self.spawn_timer = SPAWN_INTERVAL

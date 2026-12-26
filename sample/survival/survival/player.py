@@ -76,7 +76,23 @@ class Player(BasePlayer):
 
     def on_collision(self, other) -> None:
         if other.tag == "enemy" and other.alive and self.hit_timer <= 0:
+            self.play_sound("hurt")
             self.take_damage(other.damage)
             self.hit_timer = HIT_COOLDOWN
         elif other.tag == "pickup" and self.health < self.max_health:
-            other.collect(self)
+            if other.collect(self):
+                self.play_sound("pickup")
+
+    # ======================================================
+    # Sound
+    # ======================================================
+
+    def jump(self, force=None) -> None:
+        if self.alive and self.on_ground:
+            self.play_sound("jump")
+        super().jump(force)
+
+    def kill(self) -> None:
+        if self.alive:
+            self.play_sound("lose")
+        super().kill()
