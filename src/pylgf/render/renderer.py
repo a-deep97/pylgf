@@ -69,3 +69,17 @@ class Renderer(ABC):
         Clear the current rendering surface.
         """
         raise NotImplementedError
+
+    # Drawing primitives. Not abstract, so existing renderers keep working.
+
+    def draw_rect(self, x, y, width, height, color) -> None:
+        """Draw a filled rectangle."""
+        raise NotImplementedError
+
+    def draw_circle(self, x, y, radius, color) -> None:
+        """Draw a filled circle centred on (x, y)."""
+        raise NotImplementedError
+
+    def draw_text(self, text, x, y, color, size=30, center=False) -> None:
+        """Draw text with its top-left corner, or its centre, at (x, y)."""
+        raise NotImplementedError

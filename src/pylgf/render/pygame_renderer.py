@@ -36,6 +36,7 @@ class PygameRenderer(Renderer):
     ):
         self.surface = surface
         self.background = background
+        self._fonts = {}
 
     # ==============================================================
     # Frame lifecycle
@@ -119,3 +120,20 @@ class PygameRenderer(Renderer):
                     int(height),
                 ),
             )
+
+    # ==============================================================
+    # Primitives
+    # ==============================================================
+
+    def draw_rect(self, x, y, width, height, color) -> None:
+        pygame.draw.rect(self.surface, color, (int(x), int(y), int(width), int(height)))
+
+    def draw_circle(self, x, y, radius, color) -> None:
+        pygame.draw.circle(self.surface, color, (int(x), int(y)), int(radius))
+
+    def draw_text(self, text, x, y, color, size=30, center=False) -> None:
+        if size not in self._fonts:
+            self._fonts[size] = pygame.font.Font(None, size)
+        image = self._fonts[size].render(text, True, color)
+        anchor = {"center" if center else "topleft": (int(x), int(y))}
+        self.surface.blit(image, image.get_rect(**anchor))
