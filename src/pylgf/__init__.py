@@ -44,6 +44,8 @@ from .platform.pygame import (
 
 from .physics.collision import CollisionSystem
 
+from .audio import Audio, PygameAudio, Sound
+
 
 __all__ = [
     # Core
@@ -78,6 +80,9 @@ __all__ = [
     "Renderer",
     "PygameRenderer",
     "Sprite",
+    "Audio",
+    "PygameAudio",
+    "Sound",
     "Visual",
 
     # Platform

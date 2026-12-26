@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..audio.sound import Sound
 from ..physics.vector import Vector2
 from ..render.visuals import Visual
 
@@ -140,6 +141,10 @@ class Entity:
 
         # How the entity looks. None draws a plain rectangle.
         self.visual: Visual | None = None
+
+        # Sounds this entity can make, keyed by event name.
+        self.sounds: dict[str, Sound] = {}
+        self._pending_sounds: list[Sound] = []
 
         # ======================================================
         # Compatibility
@@ -395,3 +400,22 @@ class Entity:
         y: float,
     ) -> None:
         self.velocity.y = float(y)
+
+    # ==========================================================
+    # Sound
+    # ==========================================================
+
+    def play_sound(self, event: str) -> None:
+        """
+        Ask for this entity's sound for ``event`` to be played.
+
+        The engine plays it this frame. An unknown event raises KeyError.
+        """
+
+        self._pending_sounds.append(self.sounds[event])
+
+    def take_pending_sounds(self) -> list[Sound]:
+        """Return the requested sounds and clear the queue."""
+
+        pending, self._pending_sounds = self._pending_sounds, []
+        return pending

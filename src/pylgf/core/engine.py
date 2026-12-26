@@ -26,6 +26,7 @@ from .game import Game
 from ..physics.collision import CollisionSystem
 
 if TYPE_CHECKING:
+    from ..audio.audio import Audio
     from ..input.input import Input
     from ..physics.physics import Physics
     from ..render.renderer import Renderer
@@ -98,6 +99,7 @@ class Engine:
         renderer: Renderer | None = None,
         max_dt: float = 0.05,
         fixed_step: float | None = None,
+        audio: Audio | None = None,
     ):
         # ----------------------------------------------------------
         # Configuration
@@ -131,6 +133,7 @@ class Engine:
         self.input = input_handler
         self.physics = physics
         self.renderer = renderer
+        self.audio = audio
         self.collision = CollisionSystem()
 
         # ----------------------------------------------------------
@@ -429,6 +432,22 @@ class Engine:
         self.collision.update(
             self.game.entities,
         )
+
+        self._play_sounds()
+
+    def _play_sounds(self) -> None:
+        """Play the sounds entities asked for during this frame."""
+
+        for entity in self.game.entities:
+            take = getattr(entity, "take_pending_sounds", None)
+
+            if take is None:
+                continue
+
+            # Always drain the queue, even with no audio backend.
+            for sound in take():
+                if self.audio is not None:
+                    self.audio.play(sound)
 
     # ==============================================================
     # Rendering
