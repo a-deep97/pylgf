@@ -7,6 +7,7 @@ from pylgf import Projectile as BaseProjectile
 from .constants import (
     PROJECTILE_DAMAGE,
     PROJECTILE_SIZE,
+    PROJECTILE_SPEED,
 )
 
 
@@ -35,23 +36,12 @@ class Projectile(BaseProjectile):
 
         self.tag = "projectile"
 
-        self.set_velocity(
-            direction * 700.0,
-            0.0,
-        )
+        # Overlap enemies without pushing them.
+        self.solid = False
 
-    def hit_target(
-        self,
-        target,
-    ) -> None:
-        """Damage a target and destroy the projectile."""
+        # launch() marks the projectile active, which hit_target() requires.
+        self.launch(direction * PROJECTILE_SPEED, 0.0)
 
-        if not target.alive:
-            self.kill()
-            return
-
-        target.take_damage(
-            self.damage,
-        )
-
-        self.kill()
+    def on_collision(self, other) -> None:
+        if other.tag == "enemy":
+            self.hit_target(other)

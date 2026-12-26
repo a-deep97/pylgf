@@ -13,6 +13,7 @@ from pylgf.input.game_input import GameInput
 
 from .survival.game import SurvivalGame
 from .survival.constants import (
+    BACKGROUND_COLOR,
     WINDOW_HEIGHT,
     WINDOW_TITLE,
     WINDOW_WIDTH,
@@ -59,7 +60,8 @@ def main() -> None:
 
     # Renderer needs the actual pygame Surface.
     renderer = PygameRenderer(
-        window.surface
+        window.surface,
+        background=BACKGROUND_COLOR,
     )
 
     # ----------------------------------------------------------

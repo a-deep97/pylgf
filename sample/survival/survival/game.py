@@ -1,665 +1,175 @@
-"""Survival game implementation."""
+"""Survival game implementation: hold out against waves of enemies."""
 
 from __future__ import annotations
-
-import pygame
 
 from pylgf import Game
 
 from .constants import (
-    BACKGROUND_COLOR,
-    ENEMY_COLOR,
-    GROUND_COLOR,
-    GROUND_Y,
-    PLAYER_COLOR,
-    PROJECTILE_COLOR,
-    TEXT_COLOR,
-    WINDOW_HEIGHT,
-    WINDOW_WIDTH,
+    ENEMY_COLOR, ENEMY_HEIGHT, ENEMY_SPEED, ENEMY_WIDTH, GROUND_COLOR,
+    GROUND_Y, PICKUP_COLOR, PICKUP_SIZE, PLAYER_COLOR, PLAYER_HEIGHT,
+    PLAYER_X, PROJECTILE_COLOR, SHOT_COOLDOWN, SPAWN_INTERVAL, TEXT_COLOR,
+    TOTAL_WAVES, WINDOW_HEIGHT, WINDOW_WIDTH,
 )
 from .enemy import Enemy
+from .ground import Ground
+from .health_pickup import HealthPickup
 from .player import Player
 from .projectile import Projectile
-from .ground import Ground
+
 
 class SurvivalGame(Game):
-    """Simple player-versus-enemy game."""
+    """Survive every wave to win."""
 
     START = "start"
     PLAYING = "playing"
     GAME_OVER = "game_over"
     WIN = "win"
 
-    def __init__(self) -> None:
-        super().__init__()
-
-        self.state = self.START
-
-        self.player: Player | None = None
-        self.enemy: Enemy | None = None
-
-        self.projectiles: list[Projectile] = []
-
-        self.ground: Ground | None = None
-
-        self.font = None
-        self.large_font = None
-
-    # ==========================================================
-    # Lifecycle
-    # ==========================================================
-
     def initialize(self) -> None:
-        """Initialize game resources."""
-
-        self.font = pygame.font.Font(
-            None,
-            30,
-        )
-
-        self.large_font = pygame.font.Font(
-            None,
-            70,
-        )
+        pass
 
     def setup(self) -> None:
-        """Create a new game."""
-
-        # ------------------------------------------------------
-        # Ground
-        # ------------------------------------------------------
-
-        self.ground = Ground()
-
-        # ------------------------------------------------------
-        # Player
-        # ------------------------------------------------------
-
-        self.player = Player(
-            x=50,
-            y=GROUND_Y - 70,
-        )
-
-        # ------------------------------------------------------
-        # Enemy
-        # ------------------------------------------------------
-
-        self.enemy = Enemy(
-            x=700,
-            y=GROUND_Y - 65,
-        )
-
-        # ------------------------------------------------------
-        # Projectiles
-        # ------------------------------------------------------
-
-        self.projectiles = []
-
-        # ------------------------------------------------------
-        # Entities
-        # ------------------------------------------------------
-
-        self.entities.clear()
-
-        self.entities.extend(
-            [
-                self.ground,
-                self.player,
-                self.enemy,
-            ]
-        )
-
         self.state = self.START
+        self.player = Player(x=PLAYER_X, y=GROUND_Y - PLAYER_HEIGHT)
+        self.entities.clear()
+        self.entities.extend([Ground(), self.player])
+        self.shot_timer = 0.0
+        self.wave = 0
+        self._next_wave()
 
     def teardown(self) -> None:
-        """Clean up the game."""
+        self.entities.clear()
 
-        self.player = None
-        self.enemy = None
-        self.projectiles.clear()
-
-    # ==========================================================
+    # ----------------------------------------------------------
     # Update
-    # ==========================================================
+    # ----------------------------------------------------------
 
-    def update(
-        self,
-        dt: float,
-    ) -> None:
-        """Update the game."""
+    def update(self, dt: float) -> None:
+        if self.state == self.PLAYING:
+            self._play(dt)
+            return
+
+        # Stop movement behind the menu and result screens.
+        for entity in self.entities:
+            entity.velocity.x = 0.0
 
         if self.state == self.START:
-            self._update_start()
-            return
-
-        if self.state == self.GAME_OVER:
-            self._update_game_over()
-            return
-
-        if self.state == self.WIN:
-            self._update_game_over()
-            return
-
-        if self.state != self.PLAYING:
-            return
-
-        self._process_input()
-
-        self._update_enemy()
-
-        self._check_collisions()
-
-        self._check_game_state()
-
-    # ==========================================================
-    # Start
-    # ==========================================================
-
-    def _update_start(self) -> None:
-        """Handle start screen."""
-
-        if self.input is None:
-            return
-
-        if (
-            self.input.was_pressed("space")
-            or self.input.was_pressed("enter")
-        ):
-            self.state = self.PLAYING
-
-    # ==========================================================
-    # Game over
-    # ==========================================================
-
-    def _update_game_over(self) -> None:
-        """Handle game-over input."""
-
-        if self.input is None:
-            return
-
-        if self.input.was_pressed("r"):
+            if self.input.was_pressed("space") or self.input.was_pressed("enter"):
+                self.state = self.PLAYING
+        elif self.input.was_pressed("r"):
             self.setup()
             self.state = self.PLAYING
-
         elif self.input.was_pressed("escape"):
             self.engine.stop()
 
-    # ==========================================================
-    # Input
-    # ==========================================================
-
-    def _process_input(self) -> None:
-        """Process player input."""
-
-        if self.input is None:
+    def _play(self, dt: float) -> None:
+        if not self.player.alive:
+            self.state = self.GAME_OVER
             return
 
-        if self.player is None:
-            return
+        self.shot_timer -= dt
+        self.player.hit_timer -= dt
+        self._control_player()
 
-        # ------------------------------------------------------
-        # Horizontal movement
-        # ------------------------------------------------------
+        self.spawn_timer -= dt
+        if self.to_spawn and self.spawn_timer <= 0:
+            self._spawn_enemy()
 
-        moving = False
+        enemies = self._tagged("enemy")
+        for enemy in enemies:
+            enemy.chase(self.player)
 
-        if (
-            self.input.is_pressed("a")
-            or self.input.is_pressed("left")
-        ):
-            self.player.move_left()
-            moving = True
+        for shot in self._tagged("projectile"):
+            if shot.right < 0 or shot.left > WINDOW_WIDTH:
+                shot.destroy()
 
-        elif (
-            self.input.is_pressed("d")
-            or self.input.is_pressed("right")
-        ):
+        if not enemies and not self.to_spawn:
+            if self.wave == TOTAL_WAVES:
+                self.state = self.WIN
+            else:
+                self.entities.append(HealthPickup(
+                    (WINDOW_WIDTH - PICKUP_SIZE) / 2, GROUND_Y - PICKUP_SIZE))
+                self._next_wave()
+
+    def _control_player(self) -> None:
+        keys = self.input
+        direction = (
+            (keys.is_pressed("d") or keys.is_pressed("right"))
+            - (keys.is_pressed("a") or keys.is_pressed("left"))
+        )
+        if direction > 0:
             self.player.move_right()
-            moving = True
-
-        if not moving:
+        elif direction < 0:
+            self.player.move_left()
+        else:
             self.player.stop_horizontal()
 
-        # ------------------------------------------------------
-        # Jump
-        # ------------------------------------------------------
+        # Keep the player on screen.
+        self.player.x = max(0.0, min(self.player.x, WINDOW_WIDTH - self.player.w))
 
-        if (
-            self.input.was_pressed("space")
-            or self.input.was_pressed("w")
-            or self.input.was_pressed("up")
-        ):
-            print("Jump!")
-            print(f"self.player.on_ground: {self.player.on_ground}")
+        if any(keys.was_pressed(k) for k in ("space", "w", "up")):
             self.player.jump()
 
-        # ------------------------------------------------------
-        # Shoot
-        # ------------------------------------------------------
+        if keys.was_pressed("f") and self.shot_timer <= 0:
+            self.shot_timer = SHOT_COOLDOWN
+            self.entities.append(Projectile(
+                x=self.player.center[0],
+                y=self.player.center[1],
+                direction=self.player.facing,
+            ))
 
-        if self.input.was_pressed("f"):
-            self._shoot()
+    # ----------------------------------------------------------
+    # Waves
+    # ----------------------------------------------------------
 
-    # ==========================================================
-    # Shooting
-    # ==========================================================
+    def _next_wave(self) -> None:
+        self.wave += 1
+        self.to_spawn = self.wave
+        self.spawn_timer = SPAWN_INTERVAL
 
-    def _shoot(self) -> None:
-        """Create a projectile."""
+    def _spawn_enemy(self) -> None:
+        # Enter from the side farther from the player.
+        on_left = self.player.center[0] > WINDOW_WIDTH / 2
+        enemy = Enemy(0 if on_left else WINDOW_WIDTH - ENEMY_WIDTH,
+                      GROUND_Y - ENEMY_HEIGHT)
+        enemy.move_speed = ENEMY_SPEED + 10 * (self.wave - 1)
+        self.entities.append(enemy)
+        self.to_spawn -= 1
+        self.spawn_timer = SPAWN_INTERVAL
 
-        if self.player is None:
-            return
+    def _tagged(self, tag: str) -> list:
+        return [e for e in self.entities if e.alive and e.tag == tag]
 
-        # Shoot toward the enemy.
-        direction = 1.0
-
-        if self.enemy is not None:
-            if self.enemy.x < self.player.x:
-                direction = -1.0
-
-        projectile = Projectile(
-            x=self.player.center[0],
-            y=self.player.center[1],
-            direction=direction,
-        )
-
-        self.projectiles.append(
-            projectile,
-        )
-
-        self.entities.append(
-            projectile,
-        )
-
-    # ==========================================================
-    # Enemy
-    # ==========================================================
-
-    def _update_enemy(self) -> None:
-        """Update enemy AI."""
-
-        if self.enemy is None:
-            return
-
-        if self.player is None:
-            return
-
-        if not self.enemy.alive:
-            return
-
-        self.enemy.chase(
-            self.player,
-        )
-
-    # ==========================================================
-    # Collision
-    # ==========================================================
-
-    def _check_collisions(self) -> None:
-        """Check gameplay collisions."""
-
-        if self.player is None:
-            return
-
-        if self.enemy is None:
-            return
-
-        # ------------------------------------------------------
-        # Projectile -> enemy
-        # ------------------------------------------------------
-
-        for projectile in self.projectiles:
-
-            if not projectile.alive:
-                continue
-
-            if not self.enemy.alive:
-                break
-
-            if self._intersects(
-                projectile,
-                self.enemy,
-            ):
-                projectile.hit_target(
-                    self.enemy,
-                )
-
-        # ------------------------------------------------------
-        # Enemy -> player
-        # ------------------------------------------------------
-
-        if (
-            self.enemy.alive
-            and self._intersects(
-                self.player,
-                self.enemy,
-            )
-        ):
-            self.enemy.attack(
-                self.player,
-            )
-
-    # ==========================================================
-    # Game state
-    # ==========================================================
-
-    def _check_game_state(self) -> None:
-        """Check win/lose conditions."""
-
-        if self.player is not None:
-
-            if not self.player.alive:
-                self.state = self.GAME_OVER
-                return
-
-        if self.enemy is not None:
-
-            if not self.enemy.alive:
-                self.state = self.WIN
-
-    # ==========================================================
-    # Collision helper
-    # ==========================================================
-
-    @staticmethod
-    def _intersects(
-        a,
-        b,
-    ) -> bool:
-        """Simple AABB collision test."""
-
-        return (
-            a.left < b.right
-            and a.right > b.left
-            and a.top < b.bottom
-            and a.bottom > b.top
-        )
-
-    # ==========================================================
+    # ----------------------------------------------------------
     # Rendering
-    # ==========================================================
+    # ----------------------------------------------------------
 
     def render(self) -> None:
-        """Render the game."""
-
-        if self.renderer is None:
-            return
-
-        surface = self.renderer.surface
-
-        surface.fill(
-            BACKGROUND_COLOR,
-        )
-
-        self._draw_ground(
-            surface,
-        )
+        screen = self.renderer
+        screen.draw_rect(0, GROUND_Y, WINDOW_WIDTH, WINDOW_HEIGHT - GROUND_Y, GROUND_COLOR)
+        middle = WINDOW_WIDTH // 2
 
         if self.state == self.START:
-            self._render_start(
-                surface,
-            )
+            screen.draw_text("SURVIVAL", middle, 220, TEXT_COLOR, size=70, center=True)
+            screen.draw_text(f"Survive {TOTAL_WAVES} waves. Press SPACE to start",
+                             middle, 320, TEXT_COLOR, center=True)
+            screen.draw_text("A/D: Move   W/SPACE: Jump   F: Shoot",
+                             middle, 370, TEXT_COLOR, center=True)
             return
 
-        self._draw_entities(
-            surface,
-        )
-
-        self._draw_hud(
-            surface,
-        )
-
-        if self.state == self.GAME_OVER:
-            self._render_game_over(
-                surface,
-                "GAME OVER",
-            )
-
-        elif self.state == self.WIN:
-            self._render_game_over(
-                surface,
-                "YOU WIN!",
-            )
-
-    # ==========================================================
-    # Drawing
-    # ==========================================================
-
-    def _draw_ground(
-        self,
-        surface,
-    ) -> None:
-        """Draw ground."""
-
-        pygame.draw.rect(
-            surface,
-            GROUND_COLOR,
-            (
-                0,
-                GROUND_Y,
-                WINDOW_WIDTH,
-                WINDOW_HEIGHT - GROUND_Y,
-            ),
-        )
-
-    def _draw_entities(
-        self,
-        surface,
-    ) -> None:
-        """Draw player, enemy and projectiles."""
-
-        # ------------------------------------------------------
-        # Player
-        # ------------------------------------------------------
-
-        if self.player is not None:
-
-            if self.player.alive:
-
-                pygame.draw.rect(
-                    surface,
-                    PLAYER_COLOR,
-                    (
-                        int(self.player.x),
-                        int(self.player.y),
-                        int(self.player.w),
-                        int(self.player.h),
-                    ),
-                )
-
-        # ------------------------------------------------------
-        # Enemy
-        # ------------------------------------------------------
-
-        if self.enemy is not None:
-
-            if self.enemy.alive:
-
-                pygame.draw.rect(
-                    surface,
-                    ENEMY_COLOR,
-                    (
-                        int(self.enemy.x),
-                        int(self.enemy.y),
-                        int(self.enemy.w),
-                        int(self.enemy.h),
-                    ),
-                )
-
-        # ------------------------------------------------------
-        # Projectiles
-        # ------------------------------------------------------
-
-        for projectile in self.projectiles:
-
-            if not projectile.alive:
+        colors = {"player": PLAYER_COLOR, "enemy": ENEMY_COLOR, "pickup": PICKUP_COLOR}
+        for e in self.entities:
+            if not e.alive:
                 continue
+            if e.tag == "projectile":
+                screen.draw_circle(*e.center, e.w / 2, PROJECTILE_COLOR)
+            elif e.tag in colors:
+                screen.draw_rect(e.x, e.y, e.w, e.h, colors[e.tag])
 
-            pygame.draw.circle(
-                surface,
-                PROJECTILE_COLOR,
-                (
-                    int(projectile.center[0]),
-                    int(projectile.center[1]),
-                ),
-                int(projectile.w / 2),
-            )
+        screen.draw_text(f"Health: {int(self.player.health)}", 20, 20, TEXT_COLOR)
+        screen.draw_text(f"Wave: {self.wave}/{TOTAL_WAVES}", 20, 55, TEXT_COLOR)
 
-    # ==========================================================
-    # HUD
-    # ==========================================================
-
-    def _draw_hud(
-        self,
-        surface,
-    ) -> None:
-        """Draw health information."""
-
-        if self.font is None:
-            return
-
-        if self.player is not None:
-
-            health = self.font.render(
-                f"Health: {int(self.player.health)}",
-                True,
-                TEXT_COLOR,
-            )
-
-            surface.blit(
-                health,
-                (20, 20),
-            )
-
-        if self.enemy is not None:
-
-            enemy_health = self.font.render(
-                f"Enemy: {int(self.enemy.health)}",
-                True,
-                TEXT_COLOR,
-            )
-
-            surface.blit(
-                enemy_health,
-                (20, 55),
-            )
-
-        controls = self.font.render(
-            "A/D: Move   SPACE: Jump   F: Shoot",
-            True,
-            TEXT_COLOR,
-        )
-
-        surface.blit(
-            controls,
-            (
-                20,
-                WINDOW_HEIGHT - 40,
-            ),
-        )
-
-    # ==========================================================
-    # Start screen
-    # ==========================================================
-
-    def _render_start(
-        self,
-        surface,
-    ) -> None:
-        """Render start screen."""
-
-        if self.large_font is None:
-            return
-
-        if self.font is None:
-            return
-
-        self._draw_centered_text(
-            surface,
-            "SURVIVAL",
-            self.large_font,
-            220,
-        )
-
-        self._draw_centered_text(
-            surface,
-            "A/D = Move    SPACE = Jump    F = Shoot",
-            self.font,
-            320,
-        )
-
-        self._draw_centered_text(
-            surface,
-            "Press SPACE to Start",
-            self.font,
-            380,
-        )
-
-    # ==========================================================
-    # Game over / win
-    # ==========================================================
-
-    def _render_game_over(
-        self,
-        surface,
-        message: str,
-    ) -> None:
-        """Render game-over or win screen."""
-
-        if self.large_font is None:
-            return
-
-        if self.font is None:
-            return
-
-        self._draw_centered_text(
-            surface,
-            message,
-            self.large_font,
-            220,
-        )
-
-        self._draw_centered_text(
-            surface,
-            "Press R to Replay",
-            self.font,
-            320,
-        )
-
-        self._draw_centered_text(
-            surface,
-            "Press ESC to Quit",
-            self.font,
-            370,
-        )
-
-    # ==========================================================
-    # Text
-    # ==========================================================
-
-    @staticmethod
-    def _draw_centered_text(
-        surface,
-        text: str,
-        font,
-        y: int,
-    ) -> None:
-        """Draw centered text."""
-
-        rendered = font.render(
-            text,
-            True,
-            TEXT_COLOR,
-        )
-
-        rect = rendered.get_rect(
-            center=(
-                surface.get_width() // 2,
-                y,
-            ),
-        )
-
-        surface.blit(
-            rendered,
-            rect,
-        )
+        if self.state in (self.GAME_OVER, self.WIN):
+            title = "YOU WIN!" if self.state == self.WIN else "GAME OVER"
+            screen.draw_text(title, middle, 220, TEXT_COLOR, size=70, center=True)
+            screen.draw_text("R: Replay   ESC: Quit", middle, 320, TEXT_COLOR, center=True)

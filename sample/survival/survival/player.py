@@ -5,6 +5,7 @@ from __future__ import annotations
 from pylgf import Player as BasePlayer
 
 from .constants import (
+    HIT_COOLDOWN,
     PLAYER_HEIGHT,
     PLAYER_HEALTH,
     PLAYER_SPEED,
@@ -46,6 +47,7 @@ class Player(BasePlayer):
         self.physics_enabled = True
 
         self.on_ground = True
+        self.hit_timer = 0.0
 
     # ======================================================
     # Ground
@@ -67,3 +69,14 @@ class Player(BasePlayer):
         """Mark the player as airborne."""
 
         self.on_ground = False
+
+    # ======================================================
+    # Collision
+    # ======================================================
+
+    def on_collision(self, other) -> None:
+        if other.tag == "enemy" and other.alive and self.hit_timer <= 0:
+            self.take_damage(other.damage)
+            self.hit_timer = HIT_COOLDOWN
+        elif other.tag == "pickup" and self.health < self.max_health:
+            other.collect(self)
