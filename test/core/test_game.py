@@ -2,7 +2,7 @@ from pylgf import Game
 from pylgf import Entity
 
 
-class TestGame(Game):
+class SampleGame(Game):
 
     def initialize(self):
         self.initialized = True
@@ -17,15 +17,18 @@ class TestGame(Game):
     def teardown(self):
         self.teardown_called = True
 
+    def render(self):
+        pass
+
 
 def test_game_initializes_empty_entities():
-    game = TestGame()
+    game = SampleGame()
 
     assert game.entities == []
 
 
 def test_game_can_add_entity():
-    game = TestGame()
+    game = SampleGame()
     entity = Entity()
 
     game.entities.append(entity)
@@ -35,7 +38,7 @@ def test_game_can_add_entity():
 
 
 def test_game_lifecycle_methods_can_be_called():
-    game = TestGame()
+    game = SampleGame()
 
     game.initialize()
     game.setup()

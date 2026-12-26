@@ -1,7 +1,6 @@
 import pytest
 
 from pylgf import (
-    Engine,
     Game,
     Entity,
 )
@@ -39,97 +38,13 @@ class FakeGame(Game):
         self.teardown_called = True
         self.teardown_count += 1
 
+    def render(self):
+        pass
+
+
 @pytest.fixture
 def fake_game():
     return FakeGame()
-
-
-# ============================================================
-# Fake Input
-# ============================================================
-
-class FakeInput:
-
-    def __init__(self):
-        self.process_events_called = False
-
-    def process_events(self):
-        self.process_events_called = True
-
-
-@pytest.fixture
-def input_handler():
-    return FakeInput()
-
-
-# ============================================================
-# Fake Physics
-# ============================================================
-
-class FakePhysics:
-    pass
-
-
-@pytest.fixture
-def physics():
-    return FakePhysics()
-
-
-# ============================================================
-# Fake Renderer
-# ============================================================
-
-class FakeRenderer:
-
-    def __init__(self):
-        self.draw_called = False
-
-    def draw(self, ctx, entities):
-        self.draw_called = True
-
-
-@pytest.fixture
-def renderer():
-    return FakeRenderer()
-
-
-# ============================================================
-# Fake Canvas
-# ============================================================
-
-class FakeCanvas:
-
-    def __init__(self):
-        self.width = 0
-        self.height = 0
-
-    def getContext(self, context):
-        return FakeContext()
-
-
-class FakeContext:
-
-    def clearRect(self, *args):
-        pass
-
-    def fillRect(self, *args):
-        pass
-
-
-# ============================================================
-# Engine
-# ============================================================
-
-@pytest.fixture
-def engine(input_handler, physics, renderer):
-    return Engine(
-        canvas_id="test-canvas",
-        width=800,
-        height=600,
-        physics=physics,
-        input_handler=input_handler,
-        renderer=renderer,
-    )
 
 
 # ============================================================

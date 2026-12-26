@@ -3,11 +3,9 @@ import pytest
 from pylgf.entity import Entity, Position
 
 
-def test_position_defaults():
-    position = Position()
-
-    assert position.x == 0.0
-    assert position.y == 0.0
+def test_position_requires_coordinates():
+    with pytest.raises(TypeError):
+        Position()
 
 
 def test_position_values():
@@ -47,7 +45,7 @@ def test_x_property():
     entity.x = 100
 
     assert entity.x == 100
-    assert entity.pos.x == 100
+    assert entity.position.x == 100
 
 
 def test_y_property():
@@ -56,15 +54,15 @@ def test_y_property():
     entity.y = 200
 
     assert entity.y == 200
-    assert entity.pos.y == 200
+    assert entity.position.y == 200
 
 
-def test_destroy():
+def test_kill():
     entity = Entity()
 
     assert entity.alive is True
 
-    entity.destroy()
+    entity.kill()
 
     assert entity.alive is False
 
@@ -96,10 +94,10 @@ def test_bottom():
 def test_center_x():
     entity = Entity(x=10, width=50)
 
-    assert entity.center_x == 35
+    assert entity.center[0] == 35
 
 
 def test_center_y():
     entity = Entity(y=20, height=40)
 
-    assert entity.center_y == 40
+    assert entity.center[1] == 40

@@ -16,6 +16,8 @@ def test_physics_updates_entities():
     entity = Entity(
         x=0,
         y=0,
+        physics_enabled=True,
+        use_gravity=True,
     )
 
     physics = Physics(
@@ -28,3 +30,11 @@ def test_physics_updates_entities():
     )
 
     assert entity.y == 10
+
+
+def test_physics_skips_disabled_entities():
+    entity = Entity(use_gravity=True)
+
+    Physics(gravity=Vector2(0, 10)).update([entity], 1.0)
+
+    assert entity.y == 0

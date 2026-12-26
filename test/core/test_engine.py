@@ -139,7 +139,7 @@ def test_end_round_when_not_active_does_nothing(
     engine.end_round()
     engine.end_round()
 
-    assert fake_game.teardown_called == 1
+    assert fake_game.teardown_count == 1
 
 
 def test_replay_starts_new_round(engine, fake_game):

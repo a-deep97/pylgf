@@ -34,8 +34,8 @@ def test_non_intersecting_bounds():
 
 
 def test_entity_bounds(fake_entity):
-    fake_entity.pos.x = 10
-    fake_entity.pos.y = 20
+    fake_entity.x = 10
+    fake_entity.y = 20
     fake_entity.w = 50
     fake_entity.h = 40
 
