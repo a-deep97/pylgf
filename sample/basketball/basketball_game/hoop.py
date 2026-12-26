@@ -49,6 +49,10 @@ class Hoop(Obstacle):
             tag="hoop",
         )
 
+        # The game handles scoring and bounces itself, so the
+        # generic collision system must not block the ball here.
+        self.solid = False
+
         # ------------------------------------------------------
         # Backboard
         # ------------------------------------------------------

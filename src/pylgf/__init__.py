@@ -40,6 +40,8 @@ from .platform.pygame import (
     PygameWindow,
 )
 
+from .physics.collision import CollisionSystem
+
 
 __all__ = [
     # Core
@@ -77,4 +79,5 @@ __all__ = [
     # Platform
     "PygameApplication",
     "PygameWindow",
+    "CollisionSystem",
 ]

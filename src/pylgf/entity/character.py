@@ -28,31 +28,12 @@ class Character(Entity):
         y: float = 0.0,
         width: float = 40.0,
         height: float = 70.0,
-
-        # ------------------------------------------------------
-        # Physics
-        # ------------------------------------------------------
-
         mass: float = 70.0,
         use_gravity: bool = True,
-
-        # ------------------------------------------------------
-        # Movement
-        # ------------------------------------------------------
-
         move_speed: float = 250.0,
         jump_force: float = 500.0,
-
-        # ------------------------------------------------------
-        # Health
-        # ------------------------------------------------------
-
         health: float = 100.0,
-
-        # ------------------------------------------------------
-        # Identity
-        # ------------------------------------------------------
-
+        physics_enabled=True,
         tag: str = "character",
     ) -> None:
 
@@ -63,7 +44,7 @@ class Character(Entity):
             height=height,
             mass=mass,
             use_gravity=use_gravity,
-            physics_enabled=True,
+            physics_enabled=physics_enabled,
             tag=tag,
         )
 
@@ -144,29 +125,22 @@ class Character(Entity):
 
             jump_direction = (0, -1)
         """
-
         if not self.alive:
             return
-
         if not self.on_ground:
             return
-
         jump_force = (
             self.jump_force
             if force is None
             else float(force)
         )
-
         direction = self.gravity_direction
-
         self.velocity.x -= (
             direction.x * jump_force
         )
-
         self.velocity.y -= (
             direction.y * jump_force
         )
-
         self.on_ground = False
 
     # ==========================================================

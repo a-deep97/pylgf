@@ -19,7 +19,7 @@ class Entity:
     """
     Base class for every object that exists in a game.
 
-    Entity contains only generic functionality:
+    Entity contains generic functionality:
 
         - position
         - dimensions
@@ -27,13 +27,11 @@ class Entity:
         - velocity
         - acceleration
         - mass
-        - gravity participation
+        - gravity
         - forces
+        - collision participation
         - lifecycle
         - generic interaction
-
-    Entity should NOT contain character-specific behaviour
-    such as jumping, health, running, or attacking.
     """
 
     def __init__(
@@ -52,6 +50,13 @@ class Entity:
         physics_enabled: bool = False,
 
         # ------------------------------------------------------
+        # Collision
+        # ------------------------------------------------------
+
+        collider: bool = True,
+        solid: bool = True,
+
+        # ------------------------------------------------------
         # Identity
         # ------------------------------------------------------
 
@@ -61,8 +66,6 @@ class Entity:
         # Compatibility
         # ------------------------------------------------------
 
-        # These are accepted temporarily so older games do not
-        # immediately break. They should not be used by Entity.
         health: float | None = None,
         move_speed: float | None = None,
         jump_force: float | None = None,
@@ -82,7 +85,9 @@ class Entity:
         # Physics
         # ======================================================
 
-        self.physics_enabled = bool(physics_enabled)
+        self.physics_enabled = bool(
+            physics_enabled
+        )
 
         self.mass = max(
             float(mass),
@@ -99,14 +104,26 @@ class Entity:
             0.0,
         )
 
-        self.use_gravity = bool(use_gravity)
-
-        # Direction gravity acts.
+        self.use_gravity = bool(
+            use_gravity
+        )
 
         self.gravity_direction = Vector2(
             0.0,
             1.0,
         )
+
+        # ======================================================
+        # Collision
+        # ======================================================
+
+        # Whether this entity participates in
+        # collision detection.
+        self.collider = bool(collider)
+
+        # Whether this entity physically blocks
+        # other entities.
+        self.solid = bool(solid)
 
         # ======================================================
         # Lifecycle
@@ -120,13 +137,40 @@ class Entity:
 
         self.tag = tag
 
+        # ======================================================
+        # Compatibility
+        # ======================================================
+
+        # These remain here temporarily so older games
+        # do not immediately break.
+
+        self.health = (
+            float(health)
+            if health is not None
+            else 0.0
+        )
+
+        self.max_health = self.health
+
+        self.move_speed = (
+            float(move_speed)
+            if move_speed is not None
+            else 0.0
+        )
+
+        self.jump_force = (
+            float(jump_force)
+            if jump_force is not None
+            else 0.0
+        )
+
     # ==========================================================
     # Position
     # ==========================================================
 
     @property
     def position(self) -> Position:
-        """Return the entity position."""
+        """Return entity position."""
 
         return Position(
             self.x,
@@ -138,7 +182,7 @@ class Entity:
         self,
         value: Position,
     ) -> None:
-        """Set the entity position."""
+        """Set entity position."""
 
         self.x = float(value.x)
         self.y = float(value.y)
@@ -149,84 +193,50 @@ class Entity:
 
     @property
     def left(self) -> float:
-        """Left edge."""
-
         return self.x
 
     @property
     def right(self) -> float:
-        """Right edge."""
-
         return self.x + self.w
 
     @property
     def top(self) -> float:
-        """Top edge."""
-
         return self.y
 
     @property
     def bottom(self) -> float:
-        """Bottom edge."""
-
         return self.y + self.h
 
     @property
     def center(self) -> tuple[float, float]:
-        """Center point."""
-
         return (
             self.x + self.w / 2,
             self.y + self.h / 2,
         )
 
     # ==========================================================
-    # Velocity
+    # Movement
     # ==========================================================
 
-    def set_velocity(
-        self,
-        x: float,
-        y: float,
-    ) -> None:
-        """Set velocity."""
+    def move_left(self) -> None:
+        self.velocity.x = -self.move_speed
 
-        self.velocity.x = float(x)
-        self.velocity.y = float(y)
+    def move_right(self) -> None:
+        self.velocity.x = self.move_speed
 
-    def set_velocity_x(
-        self,
-        x: float,
-    ) -> None:
-        """Set horizontal velocity."""
+    def move_up(self) -> None:
+        self.velocity.y = -self.move_speed
 
-        self.velocity.x = float(x)
-
-    def set_velocity_y(
-        self,
-        y: float,
-    ) -> None:
-        """Set vertical velocity."""
-
-        self.velocity.y = float(y)
-
-    # ==========================================================
-    # Generic movement control
-    # ==========================================================
+    def move_down(self) -> None:
+        self.velocity.y = self.move_speed
 
     def stop_horizontal(self) -> None:
-        """Stop horizontal velocity."""
-
         self.velocity.x = 0.0
 
     def stop_vertical(self) -> None:
-        """Stop vertical velocity."""
-
         self.velocity.y = 0.0
 
     def stop(self) -> None:
-        """Stop all movement."""
-
         self.velocity.x = 0.0
         self.velocity.y = 0.0
 
@@ -241,15 +251,7 @@ class Entity:
         self,
         force: Vector2,
     ) -> None:
-        """
-        Apply a force.
-
-        F = ma
-
-        Therefore:
-
-            a = F / m
-        """
+        """Apply a force."""
 
         if self.mass <= 0:
             return
@@ -263,18 +265,22 @@ class Entity:
         )
 
     # ==========================================================
-    # Lifecycle
+    # Collision
     # ==========================================================
 
-    def kill(self) -> None:
-        """Mark this entity as dead."""
+    def on_collision(
+        self,
+        other: "Entity",
+    ) -> None:
+        """
+        Called when this entity collides with another entity.
 
-        self.alive = False
+        Subclasses can override this method.
 
-    def revive(self) -> None:
-        """Bring this entity back to life."""
+        The base Entity intentionally does nothing.
+        """
 
-        self.alive = True
+        pass
 
     # ==========================================================
     # Interaction
@@ -285,13 +291,7 @@ class Entity:
         target: "Entity",
         damage: float = 0.0,
     ) -> None:
-        """
-        Interact with another entity.
-
-        Entity does not assume that every object has health.
-
-        If the target supports take_damage(), it will be called.
-        """
+        """Interact with another entity."""
 
         if not target.alive:
             return
@@ -309,7 +309,56 @@ class Entity:
             take_damage(damage)
 
     # ==========================================================
-    # Physics reset
+    # Lifecycle
+    # ==========================================================
+
+    def kill(self) -> None:
+        self.alive = False
+
+    def revive(self) -> None:
+        self.alive = True
+
+    # ==========================================================
+    # Health compatibility
+    # ==========================================================
+
+    def take_damage(
+        self,
+        amount: float,
+    ) -> None:
+        """Reduce health if this entity has health."""
+
+        if amount <= 0:
+            return
+
+        if self.max_health <= 0:
+            return
+
+        self.health -= amount
+
+        if self.health <= 0:
+            self.health = 0
+            self.kill()
+
+    def heal(
+        self,
+        amount: float,
+    ) -> None:
+        """Restore health."""
+
+        if amount <= 0:
+            return
+
+        if self.max_health <= 0:
+            return
+
+        self.health = min(
+            self.health + amount,
+            self.max_health,
+        )
+
+    # ==========================================================
+    # Physics
     # ==========================================================
 
     def reset_physics(self) -> None:
@@ -320,3 +369,25 @@ class Entity:
 
         self.acceleration.x = 0.0
         self.acceleration.y = 0.0
+
+    def set_velocity(
+        self,
+        x: float,
+        y: float,
+    ) -> None:
+        """Set velocity."""
+
+        self.velocity.x = float(x)
+        self.velocity.y = float(y)
+
+    def set_velocity_x(
+        self,
+        x: float,
+    ) -> None:
+        self.velocity.x = float(x)
+
+    def set_velocity_y(
+        self,
+        y: float,
+    ) -> None:
+        self.velocity.y = float(y)

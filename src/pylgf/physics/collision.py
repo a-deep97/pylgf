@@ -125,7 +125,299 @@ class Bounds:
             and self.top <= y <= self.bottom
         )
 
+class CollisionSystem:
+    """
+    Generic collision detection and resolution system.
 
+    The system does not know anything about:
+
+        player
+        enemy
+        ground
+        projectile
+        weapon
+        etc.
+
+    It only knows about entities.
+    """
+
+    def update(
+        self,
+        entities,
+    ) -> None:
+        """Detect, resolve and dispatch collisions."""
+
+        active_entities = [
+            entity
+            for entity in entities
+            if getattr(entity, "alive", False)
+            and getattr(entity, "collider", False)
+        ]
+
+        for index, entity_a in enumerate(
+            active_entities
+        ):
+
+            for entity_b in active_entities[
+                index + 1:
+            ]:
+
+                if not collision_between_entities(
+                    entity_a,
+                    entity_b,
+                ):
+                    continue
+
+                # --------------------------------------------------
+                # Collision resolution
+                # --------------------------------------------------
+
+                if (
+                    entity_a.solid
+                    and entity_b.solid
+                ):
+                    self.resolve(
+                        entity_a,
+                        entity_b,
+                    )
+
+                # --------------------------------------------------
+                # Collision events
+                # --------------------------------------------------
+
+                entity_a.on_collision(
+                    entity_b,
+                )
+
+                entity_b.on_collision(
+                    entity_a,
+                )
+
+    # ==========================================================
+    # Resolution
+    # ==========================================================
+
+    @staticmethod
+    def resolve(
+        a,
+        b,
+    ) -> None:
+        """
+        Resolve a simple AABB collision.
+
+        This currently handles the most common case:
+
+            dynamic entity
+                +
+            static entity
+
+        It pushes the dynamic entity outside
+        the static entity and stops the relevant velocity.
+        """
+
+        # ------------------------------------------------------
+        # Static detection
+        # ------------------------------------------------------
+
+        a_dynamic = getattr(
+            a,
+            "physics_enabled",
+            False,
+        )
+
+        b_dynamic = getattr(
+            b,
+            "physics_enabled",
+            False,
+        )
+
+        # A dynamic object hitting a static object.
+        if a_dynamic and not b_dynamic:
+            CollisionSystem._resolve_dynamic_static(
+                a,
+                b,
+            )
+            return
+
+        if b_dynamic and not a_dynamic:
+            CollisionSystem._resolve_dynamic_static(
+                b,
+                a,
+            )
+            return
+
+        # ------------------------------------------------------
+        # Dynamic vs dynamic
+        # ------------------------------------------------------
+
+        if a_dynamic and b_dynamic:
+            CollisionSystem._resolve_dynamic_dynamic(
+                a,
+                b,
+            )
+
+    # ==========================================================
+    # Dynamic / static
+    # ==========================================================
+
+    @staticmethod
+    def _resolve_dynamic_static(
+        dynamic,
+        static,
+    ) -> None:
+        """Resolve a dynamic entity against a static entity."""
+
+        overlap_left = (
+            dynamic.right - static.left
+        )
+
+        overlap_right = (
+            static.right - dynamic.left
+        )
+
+        overlap_top = (
+            dynamic.bottom - static.top
+        )
+
+        overlap_bottom = (
+            static.bottom - dynamic.top
+        )
+
+        overlaps = [
+            ("left", overlap_left),
+            ("right", overlap_right),
+            ("top", overlap_top),
+            ("bottom", overlap_bottom),
+        ]
+
+        # Only consider positive overlaps.
+        overlaps = [
+            item
+            for item in overlaps
+            if item[1] > 0
+        ]
+
+        if not overlaps:
+            return
+
+        direction, penetration = min(
+            overlaps,
+            key=lambda item: item[1],
+        )
+
+        # ------------------------------------------------------
+        # Dynamic object is above static object.
+        # ------------------------------------------------------
+
+        if direction == "top":
+
+            dynamic.y -= penetration
+
+            if dynamic.velocity.y > 0:
+                dynamic.velocity.y = 0.0
+
+            if hasattr(
+                dynamic,
+                "on_ground",
+            ):
+                dynamic.on_ground = True
+
+            return
+
+        # ------------------------------------------------------
+        # Dynamic object is below static object.
+        # ------------------------------------------------------
+
+        if direction == "bottom":
+
+            dynamic.y += penetration
+
+            if dynamic.velocity.y < 0:
+                dynamic.velocity.y = 0.0
+
+            return
+
+        # ------------------------------------------------------
+        # Dynamic object is to the right.
+        # ------------------------------------------------------
+
+        if direction == "left":
+
+            dynamic.x -= penetration
+
+            if dynamic.velocity.x > 0:
+                dynamic.velocity.x = 0.0
+
+            return
+
+        # ------------------------------------------------------
+        # Dynamic object is to the left.
+        # ------------------------------------------------------
+
+        if direction == "right":
+
+            dynamic.x += penetration
+
+            if dynamic.velocity.x < 0:
+                dynamic.velocity.x = 0.0
+
+    # ==========================================================
+    # Dynamic / dynamic
+    # ==========================================================
+
+    @staticmethod
+    def _resolve_dynamic_dynamic(
+        a,
+        b,
+    ) -> None:
+        """Simple dynamic-vs-dynamic separation."""
+
+        overlap_x = min(
+            a.right - b.left,
+            b.right - a.left,
+        )
+
+        overlap_y = min(
+            a.bottom - b.top,
+            b.bottom - a.top,
+        )
+
+        if overlap_x <= 0 or overlap_y <= 0:
+            return
+
+        # Resolve along the smallest penetration axis.
+
+        if overlap_x < overlap_y:
+
+            if a.center[0] < b.center[0]:
+
+                a.x -= overlap_x / 2
+                b.x += overlap_x / 2
+
+            else:
+
+                a.x += overlap_x / 2
+                b.x -= overlap_x / 2
+
+            a.velocity.x = 0.0
+            b.velocity.x = 0.0
+
+        else:
+
+            if a.center[1] < b.center[1]:
+
+                a.y -= overlap_y / 2
+                b.y += overlap_y / 2
+
+            else:
+
+                a.y += overlap_y / 2
+                b.y -= overlap_y / 2
+
+            a.velocity.y = 0.0
+            b.velocity.y = 0.0
+
+            
 # ==================================================================
 # Collision functions
 # ==================================================================

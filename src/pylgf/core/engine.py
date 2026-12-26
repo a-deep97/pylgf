@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING
 
 from .clock import Clock
 from .game import Game
+from ..physics.collision import CollisionSystem
 
 if TYPE_CHECKING:
     from ..input.input import Input
@@ -130,6 +131,7 @@ class Engine:
         self.input = input_handler
         self.physics = physics
         self.renderer = renderer
+        self.collision = CollisionSystem()
 
         # ----------------------------------------------------------
         # Timing
@@ -419,6 +421,14 @@ class Engine:
                 self.game.entities,
                 dt,
             )
+
+        #----------------------------------------------------------
+        # Collision
+        #----------------------------------------------------------
+
+        self.collision.update(
+            self.game.entities,
+        )
 
     # ==============================================================
     # Rendering

@@ -31,7 +31,7 @@ class Physics:
         self.gravity = (
             gravity.copy()
             if gravity is not None
-            else Vector2(0.0, 0.0)
+            else Vector2(0.0, 1200.0)
         )
 
     def initialize_entity(self, entity) -> None:
